@@ -12,6 +12,26 @@
   proxy SSL header handling (finalized in Phase 19).
 - No credentials or card data stored in the repo.
 
+## Phase 1 — Authentication and authorization
+
+- Passwords hashed with Django's PBKDF2; never logged or returned.
+- JWT via simplejwt: short-lived access tokens (15 min), long-lived refresh tokens
+  (7 days), **rotation + blacklist** so a revoked refresh token cannot be reused.
+- Logout blacklists the refresh token server-side.
+- Email verification uses a signed, time-limited token (3 days). Password reset
+  uses Django's `default_token_generator` (uid + token, time-limited).
+- Password-reset requests always return a generic response, avoiding account
+  enumeration.
+- Role-based permissions enforced on the backend (`customer`/`seller`/`admin`);
+  `IsEmailVerified` guards sensitive actions; superusers bypass role checks.
+- Development email uses the console backend (links printed to the API logs, not
+  sent), so no SMTP secrets are needed yet.
+
+### Known tradeoff
+- Tokens are stored in browser `localStorage`, which is simple but readable by any
+  XSS on the origin. Moving to HttpOnly, `SameSite` cookies with CSRF protection
+  is a planned hardening step before production (Phase 18/19).
+
 ## Standing rules
 
 - Authorization is enforced on the backend; frontend guards are UX only.
@@ -22,6 +42,6 @@
 
 ## Roadmap
 
-JWT rotation/revocation (Phase 1), object-level permissions for sellers (Phase 3),
-webhook signature verification and idempotency (Phase 9), rate limiting, audit
-logs, file-upload validation and dependency scanning (Phase 18).
+Object-level permissions for sellers (Phase 3), webhook signature verification and
+idempotency (Phase 9), rate limiting, audit logs, HttpOnly-cookie token storage,
+file-upload validation and dependency scanning (Phase 18).

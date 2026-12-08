@@ -4,8 +4,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 
 | Phase | Title | Status |
 |------:|-------|:------:|
-| 0 | Foundation and Environment Setup | 🟡 (awaiting review) |
-| 1 | Authentication and Authorization | ⬜ |
+| 0 | Foundation and Environment Setup | ✅ |
+| 1 | Authentication and Authorization | 🟡 (awaiting review) |
 | 2 | Category, Brand and Product Management | ⬜ |
 | 3 | Seller Management | ⬜ |
 | 4 | Inventory Management | ⬜ |
@@ -41,7 +41,25 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] CORS verified for all three origins
 - [x] pytest health test passes
 - [x] `manage.py check` clean
-- [ ] Reviewed and approved by owner → then Phase 1
+- [x] Reviewed and approved by owner → Phase 1 unblocked
+
+## Phase 1 checklist
+
+- [x] Email-based `User` (`USERNAME_FIELD = "email"`), no username
+- [x] `Profile` model auto-created via signal; custom `UserManager`
+- [x] JWT auth (simplejwt) with rotation + token blacklist on logout
+- [x] Register / login / logout / profile (GET, PATCH) endpoints
+- [x] Email verification (signed token, 3-day expiry) + resend
+- [x] Password reset request + confirm
+- [x] Role permissions (`customer`/`seller`/`admin`) with `IsEmailVerified`
+- [x] Migration reset to the final email-login schema; DB rebuilt
+- [x] Backend tests: 22 passing (health, auth, permissions)
+- [x] Storefront auth: login, register, account, verify-email, forgot/reset password
+- [x] Seller portal: login + role guard + dashboard (seller/admin)
+- [x] Admin portal: login + role guard + dashboard (admin only)
+- [x] Typecheck + production builds pass for all three frontends
+- [x] Seeded `seller@shopsphere.test` / `admin@shopsphere.test` test accounts
+- [ ] Reviewed and approved by owner → then Phase 2
 
 ## Known issues / notes
 
@@ -50,3 +68,5 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - Host `python` resolves to 3.8; all Python runs inside the 3.11 container.
 - PowerShell execution policy blocks `npm.ps1`; use `cmd /c npm` on the host.
 - Compose file lives at the repo root (deviation from the initial `infra/` plan).
+- Phase 1 stores JWTs in browser `localStorage` (simple, but exposed to XSS).
+  HttpOnly-cookie storage is a candidate hardening step for a later phase.

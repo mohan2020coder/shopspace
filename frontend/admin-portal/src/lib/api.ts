@@ -1,0 +1,144 @@
+import { tokenStore } from "./token-store";
+import type { AuthSuccess, LoginInput, User } from "./types";
+
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+
+export class ApiError extends Error {
+  status: number;
+  data: unknown;
+
+  constructor(status: number, data: unknown) {
+    super(`Request failed with status ${status}`);
+    this.name = "ApiError";
+    this.status = status;
+    this.data = data;
+  }
+}
+
+export function apiErrorMessage(error: unknown, fallback = "Something went wrong."): string {
+  if (error instanceof ApiError) {
+    const data = error.data;
+    if (data && typeof data === "object") {
+      if ("detail" in data) return String((data as Record<string, unknown>).detail);
+      const first = Object.values(data as Record<string, unknown>)[0];
+      if (Array.isArray(first)) return first.map(String).join(" ");
+      if (typeof first === "string") return first;
+    }
+    return fallback;
+  }
+  if (error instanceof Error) return error.message;
+  return fallback;
+}
+
+let refreshing: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refresh = tokenStore.getRefresh();
+  if (!refresh) return null;
+
+  if (!refreshing) {
+    refreshing = (async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh }),
+        });
+        if (!response.ok) {
+          tokenStore.clear();
+          return null;
+        }
+        const data = (await response.json()) as { access: string; refresh?: string };
+        tokenStore.set(data.access, data.refresh ?? refresh);
+        return data.access;
+      } catch {
+        tokenStore.clear();
+        return null;
+      } finally {
+        refreshing = null;
+      }
+    })();
+  }
+
+  return refreshing;
+}
+
+interface RequestOptions extends Omit<RequestInit, "body"> {
+  body?: unknown;
+}
+
+async function perform(
+  path: string,
+  options: RequestOptions,
+  token: string | null,
+): Promise<Response> {
+  const headers = new Headers(options.headers);
+  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  return fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+  { auth = true }: { auth?: boolean } = {},
+): Promise<T> {
+  let response = await perform(path, options, auth ? tokenStore.getAccess() : null);
+
+  if (response.status === 401 && auth && tokenStore.getRefresh()) {
+    const newAccess = await refreshAccessToken();
+    if (newAccess) response = await perform(path, options, newAccess);
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  const data = contentType.includes("application/json")
+    ? await response.json()
+    : await response.text();
+
+  if (!response.ok) {
+    if (response.status === 401) tokenStore.clear();
+    throw new ApiError(response.status, data);
+  }
+  return data as T;
+}
+
+export const authApi = {
+  async login(input: LoginInput): Promise<AuthSuccess> {
+    const data = await apiRequest<AuthSuccess>(
+      "/api/auth/login/",
+      { method: "POST", body: input },
+      { auth: false },
+    );
+    tokenStore.set(data.access, data.refresh);
+    return data;
+  },
+  async logout(): Promise<void> {
+    const refresh = tokenStore.getRefresh();
+    if (refresh) {
+      try {
+        await apiRequest("/api/auth/logout/", { method: "POST", body: { refresh } });
+      } catch {
+        // ignore
+      }
+    }
+    tokenStore.clear();
+  },
+  async profile(): Promise<User> {
+    return apiRequest<User>("/api/auth/profile/");
+  },
+};
+
+export interface HealthPayload {
+  status: string;
+  services: Record<string, string>;
+}
+
+export async function fetchHealth(): Promise<HealthPayload> {
+  return apiRequest<HealthPayload>("/api/health/", {}, { auth: false });
+}

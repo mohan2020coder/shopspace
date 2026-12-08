@@ -4,30 +4,44 @@ Primary database: **PostgreSQL 16**. Money uses `DecimalField` (never floats).
 All tables carry `created_at` / `updated_at` where relevant and use foreign-key,
 unique and check constraints.
 
-## Phase 0 tables
+## Phase 1 tables
 
-Only the custom user model is introduced now (before the first migration, because
-changing `AUTH_USER_MODEL` later is painful). Full auth tables arrive in Phase 1.
+`accounts_user` is the custom, email-based user. `accounts_profile` is a 1:1
+extension auto-created by a signal. simplejwt adds `token_blacklist_*` tables.
 
 ```mermaid
 erDiagram
     USER {
         bigint id PK
-        string username UK
         string email UK
         string password
+        string first_name
+        string last_name
         string role "customer|seller|admin"
+        bool is_email_verified
         bool is_staff
+        bool is_superuser
         bool is_active
         datetime date_joined
+        datetime last_login
     }
+    PROFILE {
+        bigint id PK
+        bigint user_id FK
+        string full_name
+        string phone
+        string avatar_url
+        datetime created_at
+        datetime updated_at
+    }
+    USER ||--|| PROFILE : has
 ```
 
-- `accounts_user.email` — unique.
+- `accounts_user.email` — unique, and `USERNAME_FIELD` (no `username` column).
 - `accounts_user.role` — `customer` (default), `seller`, `admin`.
-- Inherited `AbstractUser` columns: `username` (unique), `password` (hashed),
-  `first_name`, `last_name`, `is_staff`, `is_superuser`, `is_active`,
-  `date_joined`, `last_login`.
+- `accounts_profile` — optional display name, phone, avatar; created on user save.
+- `token_blacklist_outstandingtoken` / `token_blacklist_blacklistedtoken` — managed
+  by simplejwt; enable refresh rotation and server-side logout.
 
 ## Future (per phase)
 

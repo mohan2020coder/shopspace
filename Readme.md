@@ -33,4 +33,16 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phase 0 – Foundation and Environment Setup.
+Phase 0 complete. Phase 1 (authentication and authorization) in progress and
+awaiting review.
+
+### Auth test accounts (Phase 1)
+
+Seeded via Django shell for exercising the portals (development only):
+
+| Role | Email | Password |
+|------|-------|----------|
+| Seller | `seller@shopsphere.test` | `Password123!` |
+| Admin | `admin@shopsphere.test` | `Password123!` |
+
+Customers self-register on the storefront at http://localhost:3000/register.

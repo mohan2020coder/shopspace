@@ -54,6 +54,17 @@ docker compose down -v          # also deletes DB + node_modules volumes
 Backend reads `backend/.env` (git-ignored; see `backend/.env.example`).
 Frontends read `.env.local` (Next) / `.env.development` (Vite).
 
+## Authentication (Phase 1)
+
+- Customers register at http://localhost:3000/register.
+- Seeded portal accounts (development only):
+  - `seller@shopsphere.test` / `Password123!` → http://localhost:5173
+  - `admin@shopsphere.test` / `Password123!` → http://localhost:5174
+- Verification and password-reset emails use the console backend: open the
+  storefront link printed in `docker compose logs backend`.
+- After changing a frontend `package.json`, restart that container so the startup
+  `npm install` runs: `docker compose restart storefront seller-portal admin-portal`.
+
 ## Optional MinIO (media, later phases)
 
 The MinIO image registry may be unreachable on some networks, so it is behind a

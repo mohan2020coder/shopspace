@@ -46,7 +46,24 @@ Rules:
 `orders`, `payments`, `shipping`, `returns`, `reviews`, `marketplace`,
 `notifications`, `reporting`.
 
-Only `common` and a minimal `accounts` exist in Phase 0.
+Only `common` and `accounts` exist so far. As of Phase 1, `accounts` is fully
+implemented: email login, roles, profiles, JWT and email/password flows. Other apps
+are added in their own phases.
+
+## Authentication flow (Phase 1)
+
+```
+Browser ── POST /api/auth/login/ ──► Django (simplejwt)
+        ◄── { access, refresh, user } ──
+Browser ── GET /api/... (Authorization: Bearer <access>) ──► Django
+        ◄── 401 (expired) ──
+Browser ── POST /api/auth/token/refresh/ { refresh } ──► Django (rotate + blacklist)
+        ◄── { access, refresh } ──  retry original request
+```
+
+- Views delegate to `services`; permission classes enforce roles server-side.
+- Email verification / password reset send console emails in development whose
+  links point at the storefront (`FRONTEND_URL`).
 
 ## Frontends
 
@@ -66,4 +83,4 @@ optional `storage` profile because media storage is not needed yet.
 ## Planned production topology (Phase 19)
 
 Nginx reverse proxy → Gunicorn (Django) + MinIO/S3 + PostgreSQL + Redis,
-static assets via Nginx/CDN. Added later; not part of Phase 0.
+static assets via Nginx/CDN. Added later; not part of the current phases.
