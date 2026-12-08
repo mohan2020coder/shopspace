@@ -5,8 +5,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | Phase | Title | Status |
 |------:|-------|:------:|
 | 0 | Foundation and Environment Setup | ✅ |
-| 1 | Authentication and Authorization | 🟡 (awaiting review) |
-| 2 | Category, Brand and Product Management | ⬜ |
+| 1 | Authentication and Authorization | ✅ |
+| 2 | Category, Brand and Product Management | 🟡 (awaiting review) |
 | 3 | Seller Management | ⬜ |
 | 4 | Inventory Management | ⬜ |
 | 5 | Customer Storefront | ⬜ |
@@ -59,7 +59,25 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] Admin portal: login + role guard + dashboard (admin only)
 - [x] Typecheck + production builds pass for all three frontends
 - [x] Seeded `seller@shopsphere.test` / `admin@shopsphere.test` test accounts
-- [ ] Reviewed and approved by owner → then Phase 2
+- [x] Reviewed and approved by owner → Phase 2 unblocked
+
+## Phase 2 checklist
+
+- [x] `categories`, `brands`, `catalog` apps registered and migrated
+- [x] Hierarchical `Category` (self-FK), tree endpoint, cycle-safe reparenting
+- [x] `Brand` model with logo/description and active flag
+- [x] `Product` (seller FK, category, brand, Decimal price, status) + `ProductImage`
+- [x] Public read endpoints with active/status visibility; admins see drafts
+- [x] Admin-only writes via JWT `IsAdminRole`; public reads `AllowAny`
+- [x] Unique slugs (auto-suffixed); SKU unique per seller (service + DB constraint)
+- [x] Price > 0 and compare-at >= price enforced (serializer + DB check)
+- [x] Product filters: category (descendants), brand, `q`, price range,
+      `featured`, seller, ordering; paginated lists
+- [x] Services/selectors layering; atomic writes; image sync with primary flag
+- [x] Django admin registrations; `manage.py check` clean; schema/docs 200
+- [x] 36 new tests (58 total) passing
+- [x] Demo catalog seeded in dev (Electronics > Audio, Acme, headphones)
+- [ ] Reviewed and approved by owner → then Phase 3
 
 ## Known issues / notes
 
@@ -70,3 +88,7 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - Compose file lives at the repo root (deviation from the initial `infra/` plan).
 - Phase 1 stores JWTs in browser `localStorage` (simple, but exposed to XSS).
   HttpOnly-cookie storage is a candidate hardening step for a later phase.
+- Phase 2 stores product images as URLs (`image_url`), not uploads; the MinIO/S3
+  media pipeline is wired up in a later phase.
+- Deleting a category is blocked while it has subcategories or products; deleting a
+  brand is allowed and clears `Product.brand` (SET_NULL).

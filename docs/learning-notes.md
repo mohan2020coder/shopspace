@@ -91,3 +91,67 @@ migration instead.
 - Call a protected endpoint with an expired access token and confirm the client
   refreshes transparently, then with a blacklisted refresh token and confirm logout.
 - Add `IsAdminRole` to a dummy endpoint and verify a seller gets `403`.
+
+## Phase 2 — Catalog (categories, brands, products)
+
+### Three apps, not one
+The plan splits taxonomy (`categories`), labeling (`brands`) and the product itself
+(`catalog`) into separate apps. Each owns its models, selectors, services and URLs;
+`catalog` imports the other two through foreign keys. Small modules with clear
+boundaries stay easy to reason about as the marketplace grows.
+
+### One endpoint, two audiences
+`/api/products/` is public for `GET` and admin-only for writes. The view switches
+permissions by HTTP method (`get_permissions`) and the queryset by role
+(`get_queryset`): anonymous/customers see only `active`, admins see drafts too.
+This keeps URLs simple while keeping every rule server-side — the frontend is never
+the authority.
+
+### Visibility vs permission
+These are different concerns:
+
+- **Permission** answers "may this user write?" → `IsAdminRole` on unsafe methods.
+- **Visibility** answers "which rows may this user see?" → active-only for the
+  public, everything for admins, enforced in the queryset so drafts return `404`.
+
+### Slugs: generate once, keep stable
+On create we derive a slug from the name and add `-2`, `-3` on collision
+(`unique_slug`). On update we deliberately **do not** regenerate the slug when the
+name changes, so existing links keep working. An explicitly supplied slug is
+validated for uniqueness.
+
+### SKU is unique per seller, not globally
+Two sellers may legitimately use the same internal code. The database enforces
+`UNIQUE (seller, sku)`; the service additionally raises a field-level `400`. DRF's
+auto unique-together validator produced a `non_field_errors` message, so we disabled
+it on the write serializer and kept the clearer service error.
+
+### Money and invariants
+Prices are `DecimalField`, never floats. Rules are enforced twice: serializer/service
+for friendly `400`s and `CheckConstraint`s for database integrity
+(`price > 0`, `compare_at_price IS NULL OR >= price`). Defense in depth means bad
+data cannot slip in through a script or admin shell either.
+
+### Self-referential tree without infinite loops
+Categories point at a parent. Moving a category under itself or a descendant would
+create a cycle, so `_validate_parent` walks the subtree and rejects it. The descendant
+filter for products uses a breadth-first walk with a `visited` set for the same
+reason. Tree building happens once in the selector (plain dicts) rather than issuing a
+query per level.
+
+### Delete semantics matter
+`Product.category` is `PROTECT`: a category with products cannot be deleted, and the
+service gives a clear message. `Product.brand` is `SET_NULL`: removing a brand keeps
+the products. Category deletion is also blocked while subcategories exist, to avoid
+accidental cascade deletes.
+
+### Nested images with replace semantics
+A product's `images` are sent as a list. On update, providing `images` replaces the
+whole set (omit to keep them) — predictable compared to per-image diffing. The
+service guarantees at most one primary image, defaulting to the first.
+
+### Exercise
+- Add a `max_price` test that mixes public and admin visibility.
+- Try creating a product with the same SKU for two different sellers and explain the
+  database result.
+- Move a category under its grandchild and read the `400` message.

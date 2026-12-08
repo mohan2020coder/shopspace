@@ -46,9 +46,42 @@ Rules:
 `orders`, `payments`, `shipping`, `returns`, `reviews`, `marketplace`,
 `notifications`, `reporting`.
 
-Only `common` and `accounts` exist so far. As of Phase 1, `accounts` is fully
-implemented: email login, roles, profiles, JWT and email/password flows. Other apps
-are added in their own phases.
+`common`, `accounts`, `categories`, `brands` and `catalog` exist so far.
+
+- `accounts` (Phase 1): email login, roles, profiles, JWT and email/password flows.
+- `categories` / `brands` / `catalog` (Phase 2): taxonomy and product data.
+
+Other apps are added in their own phases.
+
+## Catalog model (Phase 2)
+
+```
+Category (self-FK parent)          Brand
+        ▲                            ▲
+        │ PROTECT          SET_NULL  │
+      Product ──1:N──► ProductImage
+        ▲
+        │ FK
+      User (role=seller)
+```
+
+- Products belong to a seller account, reference one category and an optional
+  brand. Stock and pricing history arrive with the inventory/promotions phases.
+- Public reads expose active records only; admins see everything and are the only
+  writers for now. Seller self-service product management lands in Phase 3.
+
+## Catalog request flow (Phase 2)
+
+```
+GET /api/products/?category=audio
+  → ProductViewSet.get_queryset
+      → selectors.product_queryset (visibility by role)
+      → selectors.filter_products (filters, descendants, ordering)
+  → ProductListSerializer (paginated)
+```
+
+Writes go `view → serializer → services` (atomic), with slug/SKU/price rules and
+image syncing owned by the services layer.
 
 ## Authentication flow (Phase 1)
 

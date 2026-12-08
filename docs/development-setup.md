@@ -65,6 +65,15 @@ Frontends read `.env.local` (Next) / `.env.development` (Vite).
 - After changing a frontend `package.json`, restart that container so the startup
   `npm install` runs: `docker compose restart storefront seller-portal admin-portal`.
 
+## Catalog (Phase 2)
+
+- Public catalog: http://localhost:8000/api/products/ (also `/api/categories/`,
+  `/api/categories/tree/`, `/api/brands/`).
+- Writes require an admin JWT and use the same URLs; manage via the Django admin at
+  http://localhost:8000/admin/ (`admin@shopsphere.test` is staff).
+- A demo catalog is seeded in development: Electronics > Audio, brand Acme, and a
+  featured headphone product. Reset with `docker compose down -v` (destroys data).
+
 ## Optional MinIO (media, later phases)
 
 The MinIO image registry may be unreachable on some networks, so it is behind a

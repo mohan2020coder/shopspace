@@ -1,0 +1,324 @@
+"""Product catalog API tests."""
+from decimal import Decimal
+
+import pytest
+from django.urls import reverse
+
+from apps.catalog.models import Product
+
+LIST = "catalog:product-list"
+DETAIL = "catalog:product-detail"
+
+
+def product_payload(seller, category, **overrides):
+    payload = {
+        "seller": seller.pk,
+        "category": category.slug,
+        "name": "Wireless Mouse",
+        "sku": "WM-001",
+        "short_description": "Ergonomic mouse",
+        "description": "A comfortable wireless mouse.",
+        "price": "49.99",
+        "compare_at_price": "79.99",
+        "status": "active",
+        "images": [
+            {
+                "image_url": "https://example.com/mouse-1.jpg",
+                "alt_text": "front",
+                "is_primary": False,
+            },
+            {
+                "image_url": "https://example.com/mouse-2.jpg",
+                "alt_text": "side",
+                "is_primary": True,
+            },
+        ],
+    }
+    payload.update(overrides)
+    return payload
+
+
+@pytest.mark.django_db
+def test_admin_creates_product_with_images(api, admin, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(admin)
+
+    response = api.post(
+        reverse(LIST), product_payload(seller, category), format="json"
+    )
+
+    assert response.status_code == 201, response.json()
+    body = response.json()
+    assert body["slug"] == "wireless-mouse"
+    assert body["seller"] == {"id": seller.pk, "email": seller.email}
+    assert len(body["images"]) == 2
+    assert len([i for i in body["images"] if i["is_primary"]]) == 1
+    assert body["primary_image"]["image_url"].endswith("mouse-2.jpg")
+
+
+@pytest.mark.django_db
+def test_anonymous_cannot_create_product(api, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    response = api.post(
+        reverse(LIST), product_payload(seller, category), format="json"
+    )
+    assert response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_seller_cannot_create_product(api, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(seller)
+    response = api.post(
+        reverse(LIST), product_payload(seller, category), format="json"
+    )
+    assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_duplicate_sku_per_seller_rejected(api, admin, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(admin)
+    assert (
+        api.post(
+            reverse(LIST), product_payload(seller, category), format="json"
+        ).status_code
+        == 201
+    )
+
+    duplicate = product_payload(seller, category, name="Mouse Two")
+    response = api.post(reverse(LIST), duplicate, format="json")
+
+    assert response.status_code == 400
+    assert "sku" in response.json()
+
+
+@pytest.mark.django_db
+def test_same_sku_allowed_for_different_sellers(
+    api, admin, seller, other_seller, make_category
+):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(admin)
+    assert (
+        api.post(
+            reverse(LIST), product_payload(seller, category), format="json"
+        ).status_code
+        == 201
+    )
+
+    other = product_payload(other_seller, category, name="Other Mouse")
+    assert api.post(reverse(LIST), other, format="json").status_code == 201
+
+
+@pytest.mark.django_db
+def test_compare_at_below_price_rejected(api, admin, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(admin)
+    payload = product_payload(seller, category, compare_at_price="10.00")
+
+    response = api.post(reverse(LIST), payload, format="json")
+
+    assert response.status_code == 400
+    assert "compare_at_price" in response.json()
+
+
+@pytest.mark.django_db
+def test_zero_price_rejected(api, admin, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(admin)
+    payload = product_payload(seller, category, price="0.00", compare_at_price=None)
+
+    response = api.post(reverse(LIST), payload, format="json")
+
+    assert response.status_code == 400
+    assert "price" in response.json()
+
+
+@pytest.mark.django_db
+def test_public_list_only_active(api, seller, make_category, make_product):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(
+        seller=seller, category=category, name="Active Item", slug="active-item"
+    )
+    make_product(
+        seller=seller,
+        category=category,
+        name="Draft Item",
+        slug="draft-item",
+        status=Product.Status.DRAFT,
+    )
+
+    body = api.get(reverse(LIST)).json()
+
+    slugs = {product["slug"] for product in body["results"]}
+    assert slugs == {"active-item"}
+    assert body["count"] == 1
+
+
+@pytest.mark.django_db
+def test_admin_list_includes_drafts(api, admin, seller, make_category, make_product):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(
+        seller=seller, category=category, name="Active Item", slug="active-item"
+    )
+    make_product(
+        seller=seller,
+        category=category,
+        name="Draft Item",
+        slug="draft-item",
+        status=Product.Status.DRAFT,
+    )
+    api.force_authenticate(admin)
+
+    body = api.get(reverse(LIST)).json()
+
+    slugs = {product["slug"] for product in body["results"]}
+    assert slugs == {"active-item", "draft-item"}
+
+
+@pytest.mark.django_db
+def test_filter_by_category_includes_descendants(
+    api, seller, make_category, make_product
+):
+    root = make_category(name="Electronics", slug="electronics")
+    child = make_category(name="Mice", slug="mice", parent=root)
+    make_product(seller=seller, category=root, name="USB Hub", slug="usb-hub")
+    make_product(seller=seller, category=child, name="Mouse", slug="mouse")
+
+    body = api.get(reverse(LIST), {"category": "electronics"}).json()
+
+    assert {product["slug"] for product in body["results"]} == {
+        "usb-hub",
+        "mouse",
+    }
+
+
+@pytest.mark.django_db
+def test_filter_by_brand_price_search_featured(
+    api, seller, make_brand, make_category, make_product
+):
+    brand = make_brand(name="Acme", slug="acme")
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(
+        seller=seller,
+        category=category,
+        brand=brand,
+        name="Cheap Widget",
+        slug="cheap",
+        price=Decimal("50.00"),
+        is_featured=True,
+    )
+    make_product(
+        seller=seller,
+        category=category,
+        name="Expensive Gadget",
+        slug="expensive",
+        price=Decimal("150.00"),
+    )
+
+    by_brand = api.get(reverse(LIST), {"brand": "acme"}).json()["results"]
+    assert {p["slug"] for p in by_brand} == {"cheap"}
+
+    by_price = api.get(reverse(LIST), {"min_price": "100"}).json()["results"]
+    assert {p["slug"] for p in by_price} == {"expensive"}
+
+    by_search = api.get(reverse(LIST), {"q": "widget"}).json()["results"]
+    assert {p["slug"] for p in by_search} == {"cheap"}
+
+    featured = api.get(reverse(LIST), {"featured": "true"}).json()["results"]
+    assert {p["slug"] for p in featured} == {"cheap"}
+
+
+@pytest.mark.django_db
+def test_draft_hidden_from_public_but_visible_to_admin(
+    api, admin, seller, make_category, make_product
+):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(
+        seller=seller,
+        category=category,
+        name="Secret Item",
+        slug="secret-item",
+        status=Product.Status.DRAFT,
+    )
+
+    assert api.get(reverse(DETAIL, args=["secret-item"])).status_code == 404
+
+    api.force_authenticate(admin)
+    assert api.get(reverse(DETAIL, args=["secret-item"])).status_code == 200
+
+
+@pytest.mark.django_db
+def test_public_can_read_active_detail(
+    api, seller, make_category, make_product
+):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(
+        seller=seller, category=category, name="Public Item", slug="public-item"
+    )
+
+    response = api.get(reverse(DETAIL, args=["public-item"]))
+
+    assert response.status_code == 200
+    assert response.json()["slug"] == "public-item"
+
+
+@pytest.mark.django_db
+def test_update_product_partial_and_replace_images(
+    api, admin, seller, make_category, make_product
+):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(
+        seller=seller,
+        category=category,
+        name="Old Product",
+        slug="old-product",
+        sku="OLD-1",
+        price=Decimal("10.00"),
+    )
+    api.force_authenticate(admin)
+
+    response = api.patch(
+        reverse(DETAIL, args=["old-product"]),
+        {
+            "price": "25.00",
+            "images": [
+                {
+                    "image_url": "https://example.com/new.jpg",
+                    "is_primary": True,
+                }
+            ],
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200, response.json()
+    body = response.json()
+    assert body["price"] == "25.00"
+    assert len(body["images"]) == 1
+    assert body["images"][0]["image_url"] == "https://example.com/new.jpg"
+
+
+@pytest.mark.django_db
+def test_admin_deletes_product(
+    api, admin, seller, make_category, make_product
+):
+    category = make_category(name="Gadgets", slug="gadgets")
+    product = make_product(
+        seller=seller, category=category, name="Delete Me", slug="delete-me"
+    )
+    api.force_authenticate(admin)
+
+    assert api.delete(reverse(DETAIL, args=["delete-me"])).status_code == 204
+    assert not Product.objects.filter(pk=product.pk).exists()
+
+
+@pytest.mark.django_db
+def test_non_admin_cannot_delete_product(
+    api, seller, make_category, make_product
+):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(seller=seller, category=category, name="Safe", slug="safe")
+    api.force_authenticate(seller)
+
+    assert api.delete(reverse(DETAIL, args=["safe"])).status_code == 403

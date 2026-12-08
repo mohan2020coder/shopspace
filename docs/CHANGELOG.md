@@ -43,3 +43,25 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
 
 ### Fixed — Phase 1
 - Storefront production build now lints without config errors.
+
+### Added — Phase 2: Category, Brand and Product Management
+- New apps: `categories`, `brands`, `catalog` (registered in `INSTALLED_APPS`).
+- `Category`: self-referential tree with unique slug, `is_active`, `ordering`;
+  `/api/categories/tree/` nested read; cycle-safe reparenting; deletion blocked
+  while subcategories or products exist.
+- `Brand`: name/slug/logo/description/active with admin CRUD.
+- `Product`: seller FK, category (PROTECT), optional brand (SET_NULL), SKU unique
+  per seller, `Decimal` price, optional compare-at price, currency, draft/active/
+  archived status, featured flag; DB check constraints for price invariants.
+- `ProductImage`: ordered, one primary per product, managed with the product.
+- Public read-only catalog (`AllowAny`) with visibility rules (active categories,
+  brands and products only; drafts 404 publicly). Admin-only writes via JWT and
+  `IsAdminRole`; admins see inactive/draft records.
+- Product filters: category (includes descendants), brand, text search, price
+  range, featured, seller, ordering; paginated product lists.
+- Shared helpers: `unique_slug`, `user_is_admin`, `DefaultPagination`.
+- Django admin registrations for all catalog models.
+- Tests: 36 new (58 total) covering slugs, tree safety, permissions, SKU/price
+  rules, visibility, filters and image management.
+- Seeded a demo catalog in development (Electronics > Audio, brand Acme, a
+  featured headphone product).

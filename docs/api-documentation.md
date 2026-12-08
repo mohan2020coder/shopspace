@@ -84,6 +84,82 @@ Always `200` with a generic message (does not reveal whether the email exists).
 ```
 `200` → `{ "detail": "Password has been reset." }`; invalid link → `400`.
 
+## Catalog
+
+Public read endpoints require no authentication and expose only active records.
+Admins (JWT with role `admin` or superuser) see inactive/draft records and are the
+only ones allowed to write. List responses for products are paginated.
+
+### Categories
+
+- `GET /api/categories/` — active categories (flat). Filters: `parent=root`, or
+  `parent=<slug>`. Admins see all.
+- `GET /api/categories/tree/` — active categories nested as roots with `children`.
+- `GET /api/categories/{slug}/` — category detail (includes `children_count`).
+- `POST /api/categories/` — admin. Body: `name` (required), optional `slug`,
+  `description`, `image_url`, `parent` (slug), `is_active`, `ordering`.
+- `PATCH /api/categories/{slug}/` — admin. Reparenting rejects self/descendant
+  cycles (`400 parent`).
+- `DELETE /api/categories/{slug}/` — admin. `400` if the category still has
+  subcategories or products.
+
+Slugs are generated from `name` when omitted; collisions get `-2`, `-3`, … An
+explicit `slug` that already exists returns `400`.
+
+### Brands
+
+- `GET /api/brands/` — active brands. Admins see all.
+- `GET /api/brands/{slug}/` — brand detail.
+- `POST /api/brands/` — admin. Body: `name` (required), optional `slug`,
+  `description`, `logo_url`, `is_active`.
+- `PATCH`/`DELETE /api/brands/{slug}/` — admin. Deleting a brand clears
+  `Product.brand` (products remain).
+
+### Products
+
+- `GET /api/products/` — active products, paginated (`count`, `results`,
+  `page_size` up to 100). Query params:
+  - `category=<slug>` (includes descendant categories)
+  - `brand=<slug>`
+  - `q=<text>` (name, descriptions, SKU)
+  - `min_price`, `max_price`
+  - `featured=true|false`
+  - `seller=<user id>`
+  - `ordering=price|-price|name|-name|created_at|-created_at|updated_at|-updated_at`
+  - `status=draft|active|archived` (admins only; ignored for public)
+- `GET /api/products/{slug}/` — full detail (images, seller, category, brand).
+  Drafts/archived return `404` to the public.
+- `POST /api/products/` — admin. Body example:
+
+```json
+{
+  "seller": 2,
+  "category": "audio",
+  "brand": "acme",
+  "name": "Acme Wireless Headphones",
+  "sku": "ACM-WH-100",
+  "short_description": "Over-ear wireless headphones",
+  "description": "…",
+  "price": "2499.00",
+  "compare_at_price": "3499.00",
+  "currency": "INR",
+  "status": "active",
+  "is_featured": true,
+  "images": [
+    { "image_url": "https://…/1.jpg", "alt_text": "front", "is_primary": true }
+  ]
+}
+```
+
+- `PATCH /api/products/{slug}/` — admin. Send `images` to replace the whole set;
+  omit to keep existing images. `400` on duplicate SKU for the same seller, price
+  `<= 0`, or `compare_at_price < price`.
+- `DELETE /api/products/{slug}/` — admin (cascades images).
+
+List items include `category`/`brand` summaries, `seller_email` and
+`primary_image`; detail adds `images`, `seller`, `short_description`,
+`description` and timestamps.
+
 ## Conventions
 
 - JSON request/response bodies.

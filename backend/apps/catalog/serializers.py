@@ -1,0 +1,170 @@
+"""Serializers for product endpoints."""
+from django.contrib.auth import get_user_model
+from rest_framework import serializers
+
+from apps.brands.models import Brand
+from apps.categories.models import Category
+
+from . import services
+from .models import Product, ProductImage
+
+User = get_user_model()
+
+
+class CategoryMiniSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ("id", "name", "slug")
+
+
+class BrandMiniSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Brand
+        fields = ("id", "name", "slug")
+
+
+class ProductImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductImage
+        fields = (
+            "id",
+            "image_url",
+            "alt_text",
+            "is_primary",
+            "ordering",
+        )
+        read_only_fields = fields
+
+
+class ProductImageWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductImage
+        fields = ("image_url", "alt_text", "is_primary", "ordering")
+        extra_kwargs = {
+            "alt_text": {"required": False},
+            "is_primary": {"required": False},
+            "ordering": {"required": False},
+        }
+
+
+class ProductListSerializer(serializers.ModelSerializer):
+    category = CategoryMiniSerializer(read_only=True)
+    brand = BrandMiniSerializer(read_only=True)
+    seller_email = serializers.EmailField(source="seller.email", read_only=True)
+    primary_image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = (
+            "id",
+            "name",
+            "slug",
+            "sku",
+            "price",
+            "compare_at_price",
+            "currency",
+            "status",
+            "is_featured",
+            "category",
+            "brand",
+            "seller_email",
+            "primary_image",
+            "created_at",
+        )
+        read_only_fields = fields
+
+    def get_primary_image(self, obj: Product):
+        images = list(obj.images.all())
+        if not images:
+            return None
+        for image in images:
+            if image.is_primary:
+                return ProductImageSerializer(image).data
+        return ProductImageSerializer(images[0]).data
+
+
+class ProductDetailSerializer(ProductListSerializer):
+    images = ProductImageSerializer(many=True, read_only=True)
+    seller = serializers.SerializerMethodField()
+
+    class Meta(ProductListSerializer.Meta):
+        fields = ProductListSerializer.Meta.fields + (
+            "short_description",
+            "description",
+            "images",
+            "seller",
+            "updated_at",
+        )
+
+    def get_seller(self, obj: Product) -> dict:
+        return {"id": obj.seller_id, "email": obj.seller.email}
+
+
+class ProductWriteSerializer(serializers.ModelSerializer):
+    seller = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role="seller")
+    )
+    category = serializers.SlugRelatedField(
+        slug_field="slug", queryset=Category.objects.all()
+    )
+    brand = serializers.SlugRelatedField(
+        slug_field="slug",
+        queryset=Brand.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    slug = serializers.SlugField(required=False, allow_blank=True, max_length=220)
+    images = ProductImageWriteSerializer(many=True, required=False)
+
+    class Meta:
+        model = Product
+        fields = (
+            "seller",
+            "category",
+            "brand",
+            "name",
+            "slug",
+            "sku",
+            "short_description",
+            "description",
+            "price",
+            "compare_at_price",
+            "currency",
+            "status",
+            "is_featured",
+            "images",
+        )
+        validators = []
+        extra_kwargs = {
+            "short_description": {"required": False},
+            "description": {"required": False},
+            "compare_at_price": {"required": False, "allow_null": True},
+            "currency": {"required": False},
+            "is_featured": {"required": False},
+        }
+
+    def validate(self, attrs):
+        price = attrs.get("price", getattr(self.instance, "price", None))
+        if price is not None and price <= 0:
+            raise serializers.ValidationError(
+                {"price": "Price must be greater than zero."}
+            )
+        compare_at = attrs.get(
+            "compare_at_price", getattr(self.instance, "compare_at_price", None)
+        )
+        if compare_at is not None and price is not None and compare_at < price:
+            raise serializers.ValidationError(
+                {
+                    "compare_at_price": (
+                        "Compare-at price must be greater than or equal to the "
+                        "price."
+                    )
+                }
+            )
+        return attrs
+
+    def create(self, validated_data):
+        return services.create_product(**validated_data)
+
+    def update(self, instance, validated_data):
+        return services.update_product(instance, validated_data)

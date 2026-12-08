@@ -33,8 +33,8 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phase 0 complete. Phase 1 (authentication and authorization) in progress and
-awaiting review.
+Phase 1 complete. Phase 2 (categories, brands, products) in progress and awaiting
+review.
 
 ### Auth test accounts (Phase 1)
 
@@ -46,3 +46,10 @@ Seeded via Django shell for exercising the portals (development only):
 | Admin | `admin@shopsphere.test` | `Password123!` |
 
 Customers self-register on the storefront at http://localhost:3000/register.
+
+### Catalog API (Phase 2)
+
+Public reads: `/api/categories/`, `/api/categories/tree/`, `/api/brands/`,
+`/api/products/` (filterable/paginated). Writes require an admin JWT and are the
+same URLs (`POST`/`PATCH`/`DELETE`). A small demo catalog is seeded in development;
+manage data in the Django admin at http://localhost:8000/admin/.

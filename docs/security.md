@@ -32,6 +32,20 @@
   XSS on the origin. Moving to HttpOnly, `SameSite` cookies with CSRF protection
   is a planned hardening step before production (Phase 18/19).
 
+## Phase 2 — Catalog
+
+- Catalog writes (categories, brands, products, images) are restricted to admins
+  (`IsAdminRole`); reads are public but filtered to active records. Drafts and
+  archived products are invisible to non-admins, including by direct slug lookup.
+- Input is validated at the serializer and service layers: slug uniqueness, SKU
+  uniqueness per seller, `price > 0`, `compare_at_price >= price`. Matching DB
+  `CHECK` constraints back the rules up at the storage layer.
+- Product images are stored as external URLs for now (no upload/parsing surface).
+  When real uploads land, they must be validated (type, size) before storage.
+- Tree reparenting rejects self/descendant cycles, preventing corrupt hierarchies.
+- Category deletion is blocked while products/subcategories exist (PROTECT-style
+  safety) to avoid unintended cascades.
+
 ## Standing rules
 
 - Authorization is enforced on the backend; frontend guards are UX only.
