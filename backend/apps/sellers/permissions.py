@@ -1,7 +1,7 @@
 """Permissions related to seller onboarding."""
 from rest_framework.permissions import BasePermission
 
-from apps.accounts.permissions import IsAdminRole
+from apps.accounts.permissions import IsAdminRole, IsSeller
 
 
 class IsApprovedSeller(BasePermission):
@@ -28,3 +28,12 @@ class IsAdminOrApprovedSeller(BasePermission):
         return IsAdminRole().has_permission(
             request, view
         ) or IsApprovedSeller().has_permission(request, view)
+
+
+class IsAdminOrSeller(BasePermission):
+    """Admins or any seller account (including suspended ones) may read."""
+
+    def has_permission(self, request, view) -> bool:
+        return IsAdminRole().has_permission(
+            request, view
+        ) or IsSeller().has_permission(request, view)

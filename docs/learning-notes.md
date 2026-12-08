@@ -203,3 +203,46 @@ business logic of their own.
   whose id ends up on the row.
 - Add a `rejected → pending` re-application test and check the role stays
   `customer`.
+
+## Phase 4 — Inventory Management
+
+### Store counters, derive status
+The database keeps three things that must always be true (`quantity`,
+`reserved_quantity`, flags). Everything else — available units and the
+in_stock/low_stock/out_of_stock/backorder label — is computed from those counters at
+read time. Storing a status column would let it drift out of sync after every
+adjustment; a property cannot.
+
+### On-hand vs reserved
+`quantity` is what is physically in the warehouse; `reserved_quantity` is stock
+already promised to carts or orders. Available = `quantity - reserved_quantity`.
+Selling must check **available**, not on-hand, or two checkouts can promise the same
+last unit. The `CheckConstraint` only lets reservations exceed on-hand stock when
+`allow_backorder` is explicitly true.
+
+### An append-only ledger
+Every stock change writes a `StockMovement` with deltas and before/after snapshots.
+The rows are never edited. That gives an audit trail ("who removed 3 units and why"),
+lets you reconstruct history, and keeps the live counters simple: current stock is
+the latest snapshot, not a sum you must recompute on every read.
+
+### Row locks for concurrent reserves
+`reserve_stock` reloads the inventory with `select_for_update()` inside a
+transaction before checking availability. Without the lock, two requests can both
+read "1 available" and both reserve it. The service is not exposed over HTTP: cart
+and order phases will call it inside their own transactions, so the hold and the
+order creation commit together or not at all.
+
+### Signals and backfills, again
+New products get an inventory row from a `post_save` signal so the invariant is
+always true going forward. Products that already existed need history repaired, so a
+data migration created their rows once. Same pattern as seller profiles in Phase 3:
+signals guard the future, migrations fix the past.
+
+### Exercise
+- Set a product to 10 units, reserve 4 in the shell, then try `PATCH` quantity to 2
+  and read the validation error. Enable backorders and try again.
+- Reserve stock with two concurrent shell sessions and explain why the second one
+  blocks briefly instead of overselling.
+- Mark a product `track_inventory=False` and explain its `stock_status` and what
+  `reserve_stock` does.

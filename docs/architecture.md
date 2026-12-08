@@ -46,11 +46,13 @@ Rules:
 `orders`, `payments`, `shipping`, `returns`, `reviews`, `marketplace`,
 `notifications`, `reporting`.
 
-`common`, `accounts`, `categories`, `brands`, `catalog` and `sellers` exist so far.
+`common`, `accounts`, `categories`, `brands`, `catalog`, `sellers` and `inventory`
+exist so far.
 
 - `accounts` (Phase 1): email login, roles, profiles, JWT and email/password flows.
 - `categories` / `brands` / `catalog` (Phase 2): taxonomy and product data.
 - `sellers` (Phase 3): store profiles, applications and approval status.
+- `inventory` (Phase 4): per-product stock, reservations and movement history.
 
 Other apps are added in their own phases.
 
@@ -67,7 +69,8 @@ Category (self-FK parent)          Brand
 ```
 
 - Products belong to a seller account, reference one category and an optional
-  brand. Stock and pricing history arrive with the inventory/promotions phases.
+  brand. Stock now lives in `inventory` (Phase 4); pricing history and promotions
+  arrive with the promotions phase.
 - Public reads expose active records only; admins see everything. Writes are open
   to admins and approved sellers (own products only).
 
@@ -90,6 +93,31 @@ User (role=customer|seller|admin) ──1:1──► SellerProfile
 - Public store reads expose approved profiles only; admins see every status.
 - Suspending/rejecting a store archives its active products in the same transaction.
 
+## Inventory model (Phase 4)
+
+```
+Product ──1:1──► Inventory ──1:N──► StockMovement
+   │                 (quantity,       (type, deltas,
+   │                  reserved,        before/after,
+   │                  threshold,       actor, note)
+   │                  flags)
+   └── stock_status / available_quantity derived in the API
+```
+
+- One inventory row per product, created by a `post_save` signal; a data migration
+  backfilled older products. A `CheckConstraint` keeps `reserved_quantity` at or
+  below `quantity` unless `allow_backorder` is true.
+- Every change goes through `apps.inventory.services`, inside transactions, and
+  writes a `StockMovement` row. The ledger is append-only: audit and future
+  reconciliation read it, nothing updates or deletes movements.
+- **Reserved** stock is server-managed. Admins/sellers can set on-hand stock and
+  adjustments; `reserve_stock` / `release_stock` are service calls that cart and
+  order phases will use. There is no endpoint that accepts `reserved_quantity`.
+- Status is derived, not stored: untracked products read `in_stock`; tracked rows
+  compute low/out/backorder from availability, threshold and the backorder flag.
+- Sellers only see and edit stock for their own products. Product responses embed
+  `stock_status` and `available_quantity` so listings can show availability.
+
 ## Catalog request flow (Phase 2/3)
 
 ```
@@ -103,6 +131,10 @@ GET /api/products/?mine=true
 Writes go `view → serializer → services` (atomic), with slug/SKU/price rules and
 image syncing owned by the services layer. Sellers have the `seller` field injected
 from the JWT; ownership is checked again when fetching the object.
+
+Inventory follows the same flow: `InventoryViewSet` scopes reads by role, then
+`services.update_inventory` / `adjust_quantity` validate and record a movement.
+Product reads `select_related("inventory")` so stock fields do not add N+1 queries.
 
 ## Authentication flow (Phase 1)
 

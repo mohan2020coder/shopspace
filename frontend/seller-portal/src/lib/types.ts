@@ -76,6 +76,44 @@ export interface BrandOption {
 
 export type ProductStatus = "draft" | "active" | "archived";
 
+export type StockStatus = "in_stock" | "low_stock" | "out_of_stock" | "backorder";
+
+export interface InventoryProductSummary {
+  id: number;
+  name: string;
+  slug: string;
+  sku: string;
+  seller_email: string;
+  category: string;
+}
+
+export interface Inventory {
+  id: number;
+  product: InventoryProductSummary;
+  quantity: number;
+  reserved_quantity: number;
+  available_quantity: number;
+  low_stock_threshold: number;
+  track_inventory: boolean;
+  allow_backorder: boolean;
+  stock_status: StockStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InventoryUpdate {
+  quantity?: number;
+  low_stock_threshold?: number;
+  track_inventory?: boolean;
+  allow_backorder?: boolean;
+  note?: string;
+}
+
+export interface InventoryAdjustment {
+  quantity_delta: number;
+  reason?: string;
+}
+
 export interface ProductImage {
   id: number;
   image_url: string;
@@ -98,6 +136,8 @@ export interface Product {
   brand: BrandOption | null;
   seller_email: string;
   primary_image: ProductImage | null;
+  stock_status?: StockStatus;
+  available_quantity?: number;
   created_at: string;
   short_description?: string;
   description?: string;

@@ -37,6 +37,9 @@ export function AppLayout() {
             <NavLink to="/sellers" className={navClass}>
               Sellers
             </NavLink>
+            <NavLink to="/inventory" className={navClass}>
+              Inventory
+            </NavLink>
           </nav>
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden text-slate-500 sm:inline">{user?.email}</span>

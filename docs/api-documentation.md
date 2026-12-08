@@ -188,9 +188,43 @@ ignores any other seller id. Sellers attempting to modify another seller's produ
 receive `403` (active) or `404` (non-visible). Admins must provide `seller` when
 creating a product and may reassign it.
 
-List items include `category`/`brand` summaries, `seller_email` and
-`primary_image`; detail adds `images`, `seller`, `short_description`,
-`description` and timestamps.
+List items include `category`/`brand` summaries, `seller_email`,
+`primary_image`, `stock_status` and `available_quantity`; detail adds `images`,
+`seller`, `short_description`, `description` and timestamps.
+
+## Inventory
+
+Stock is tracked per product. Reads are available to admins and any seller
+(sellers see their own products only); writes are limited to admins and **approved**
+sellers (own products only). `available_quantity` is `quantity - reserved_quantity`
+floored at zero; `stock_status` is one of `in_stock`, `low_stock`, `out_of_stock`
+or `backorder`. Inventory rows are created automatically with each product (0
+units), and `reserved_quantity` is changed only by services, not the API.
+
+- `GET /api/inventory/` — inventory list (not paginated). Admin filters:
+  - `q=<text>` (product name or SKU)
+  - `low_stock=true` — tracked, available greater than zero but at or below the
+    product's threshold
+  - `out_of_stock=true` — tracked, no available units, backorders not allowed
+  - `backorder=true` — tracked, no available units, backorders allowed
+  - `seller=<user id>` (admin only)
+  - `ordering=quantity|-quantity|available|-available|updated_at|-updated_at|product__name|-product__name`
+- `GET /api/inventory/{product_slug}/` — inventory for one product (looked up by
+  product slug).
+- `PATCH /api/inventory/{product_slug}/` — admin or owning approved seller. Body:
+  optional `quantity`, `low_stock_threshold`, `track_inventory`,
+  `allow_backorder`, `note`. `quantity` cannot be negative, and cannot drop below
+  `reserved_quantity` unless `allow_backorder=true`. Positive/negative changes are
+  recorded as `restock`/`adjustment` movements.
+- `POST /api/inventory/{product_slug}/adjust/` — same permissions. Body:
+  `{ "quantity_delta": -3, "reason": "Damaged units" }`. The delta must be non-zero,
+  the resulting stock cannot be negative, and it cannot fall below reserved stock
+  unless backorders are allowed.
+
+Responses include the product summary (`name`, `slug`, `sku`, `seller_email`,
+`category`), stock counters, flags, `stock_status` and timestamps. The API never
+accepts `reserved_quantity`; reservation/release are service calls used later by
+cart and order flows.
 
 ## Conventions
 

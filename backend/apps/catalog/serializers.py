@@ -53,6 +53,8 @@ class ProductListSerializer(serializers.ModelSerializer):
     brand = BrandMiniSerializer(read_only=True)
     seller_email = serializers.EmailField(source="seller.email", read_only=True)
     primary_image = serializers.SerializerMethodField()
+    stock_status = serializers.SerializerMethodField()
+    available_quantity = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -70,9 +72,22 @@ class ProductListSerializer(serializers.ModelSerializer):
             "brand",
             "seller_email",
             "primary_image",
+            "stock_status",
+            "available_quantity",
             "created_at",
         )
         read_only_fields = fields
+
+    def _inventory(self, obj: Product):
+        return getattr(obj, "inventory", None)
+
+    def get_stock_status(self, obj: Product) -> str:
+        inventory = self._inventory(obj)
+        return inventory.stock_status if inventory else "out_of_stock"
+
+    def get_available_quantity(self, obj: Product) -> int:
+        inventory = self._inventory(obj)
+        return inventory.available_quantity if inventory else 0
 
     def get_primary_image(self, obj: Product):
         images = list(obj.images.all())

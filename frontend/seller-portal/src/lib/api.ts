@@ -3,6 +3,9 @@ import type {
   AuthSuccess,
   BrandOption,
   CategoryOption,
+  Inventory,
+  InventoryAdjustment,
+  InventoryUpdate,
   LoginInput,
   Paginated,
   Product,
@@ -195,5 +198,23 @@ export const catalogApi = {
   },
   async brands(): Promise<BrandOption[]> {
     return apiRequest<BrandOption[]>("/api/brands/", {}, { auth: false });
+  },
+};
+
+export const inventoryApi = {
+  async list(): Promise<Inventory[]> {
+    return apiRequest<Inventory[]>("/api/inventory/?ordering=product__name");
+  },
+  async update(slug: string, input: InventoryUpdate): Promise<Inventory> {
+    return apiRequest<Inventory>(`/api/inventory/${slug}/`, {
+      method: "PATCH",
+      body: input,
+    });
+  },
+  async adjust(slug: string, input: InventoryAdjustment): Promise<Inventory> {
+    return apiRequest<Inventory>(`/api/inventory/${slug}/adjust/`, {
+      method: "POST",
+      body: input,
+    });
   },
 };

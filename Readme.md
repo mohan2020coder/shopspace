@@ -33,7 +33,7 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phases 0–2 complete. Phase 3 (seller management) is implemented and awaiting
+Phases 0–3 complete. Phase 4 (inventory management) is implemented and awaiting
 review.
 
 ### Test accounts (development only)
@@ -64,3 +64,15 @@ in development; manage data in the Django admin at http://localhost:8000/admin/.
 - Admin portal (http://localhost:5174/sellers): approve, suspend or reject stores.
 - Approved sellers publish products with `POST /api/products/` (the seller is taken
   from the JWT); `GET /api/products/?mine=true` lists their own items including drafts.
+
+### Inventory management (Phase 4)
+
+- Seller portal inventory page (http://localhost:5173/inventory): stock settings,
+  low-stock threshold, quick adjustments and backorder/tracking flags per product.
+- Admin portal inventory page (http://localhost:5174/inventory): every seller's
+  stock with low/out-of-stock/backorder filters and search.
+- API: `GET /api/inventory/`, `GET/PATCH /api/inventory/{product_slug}/`,
+  `POST /api/inventory/{product_slug}/adjust/`. Stock rows are auto-created with
+  products (0 units); product responses include `stock_status` and
+  `available_quantity`. Reservations are service-driven and arrive with the cart and
+  checkout phases.

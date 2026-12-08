@@ -45,7 +45,8 @@ erDiagram
 
 ## Phase 2 tables
 
-Catalog taxonomy and products. Stock, pricing history and promotions come later.
+Catalog taxonomy and products. Stock arrives in Phase 4; pricing history and
+promotions come later.
 
 ```mermaid
 erDiagram
@@ -146,7 +147,59 @@ Key rules:
 - Seller accounts get an approved profile automatically via a signal; the data
   migration backfills sellers created before Phase 3.
 
-Product/variant/listing/inventory, orders/order-items with price snapshots,
+## Phase 4 tables
+
+Per-product stock plus an append-only movement ledger. Order/payment tables arrive
+in later phases.
+
+```mermaid
+erDiagram
+    INVENTORY {
+        bigint id PK
+        bigint product_id FK,UK
+        int quantity
+        int reserved_quantity
+        int low_stock_threshold
+        bool track_inventory
+        bool allow_backorder
+        datetime created_at
+        datetime updated_at
+    }
+    STOCK_MOVEMENT {
+        bigint id PK
+        bigint product_id FK
+        string movement_type
+        int quantity_delta
+        int reserved_delta
+        int quantity_after
+        int reserved_after
+        string note
+        bigint created_by_id FK
+        datetime created_at
+    }
+    PRODUCT ||--|| INVENTORY : "tracks"
+    PRODUCT ||--o{ STOCK_MOVEMENT : "logs"
+    USER ||--o{ STOCK_MOVEMENT : "acted by"
+```
+
+Key rules:
+
+- `inventory.product_id` — one-to-one with `catalog_product`; a signal creates the
+  row for new products and a data migration backfilled existing ones. Deleting a
+  product cascades its inventory and movements.
+- `CHECK quantity >= 0` and `CHECK reserved_quantity >= 0`, plus
+  `inventory_reserved_lte_quantity_unless_backorder`: reserved units may exceed
+  on-hand stock only when `allow_backorder` is true.
+- `reserved_quantity` is maintained by services (`reserve_stock` / `release_stock`),
+  never by API input, so carts/orders can hold stock atomically with row locks.
+- `stock_movement` is append-only: each restock, adjustment, reservation, release,
+  and later sale/return writes a row with deltas and post-change snapshots.
+  `created_by_id` is `SET_NULL` so deleting a user keeps the audit trail.
+- Availability and status are derived at read time (`quantity - reserved_quantity`,
+  threshold comparison); they are not stored, so they cannot drift from the counters.
+- Index on `(product_id, created_at DESC)` supports recent-movement views.
+
+Product/variant/listing, orders/order-items with price snapshots,
 payments/payment-transactions, refunds, commissions and settlements are designed
 in the phases that introduce them. See `docs/architecture.md` and each phase note.
 

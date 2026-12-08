@@ -66,6 +66,25 @@
 - Public store reads filter to `approved`, so pending or rejected applications and
   their support contact details are not exposed.
 
+## Phase 4 — Inventory
+
+- Stock writes are gated by `IsAdminOrApprovedSeller`; reads use `IsAdminOrSeller`.
+  A suspended seller can read their stock but cannot change it.
+- Sellers are scoped in the queryset to products they own, and detail lookups go
+  through that queryset, so another seller's product slug returns `404`.
+- The API never accepts `reserved_quantity`. Reservations and releases are service
+  calls that lock the inventory row (`select_for_update`) and check availability,
+  which keeps carts/orders from overselling even under concurrent requests.
+- Quantities are validated at the serializer and service layers: no negatives, no
+  adjustments below reserved stock unless backorders are explicitly allowed, and
+  adjustments cannot be zero. A DB `CHECK` constraint backs the reservation rule.
+- Every change writes an append-only `StockMovement` with actor and before/after
+  counts, providing an audit trail (the ledger is not editable through the API).
+- Untracked stock and backorders are explicit flags rather than implicit behavior,
+  so a product cannot silently accept orders beyond its configured stock policy.
+- Deleting a user keeps stock history (`created_by` is `SET_NULL`); deleting a
+  product removes its inventory and movements.
+
 ## Standing rules
 
 - Authorization is enforced on the backend; frontend guards are UX only.
@@ -78,5 +97,5 @@
 
 Webhook signature verification and idempotency (Phase 9), rate limiting, audit logs,
 HttpOnly-cookie token storage, file-upload validation and dependency scanning
-(Phase 18). Seller object-level permissions landed in Phase 3; keep extending the
-same queryset + ownership-check pattern for orders and inventory.
+(Phase 18). Seller object-level permissions landed in Phase 3 and now cover
+inventory; keep extending the same queryset + ownership-check pattern for orders.

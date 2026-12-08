@@ -29,12 +29,20 @@ export default function DashboardPage() {
           <h1 className="mt-2 text-3xl font-bold">Admin dashboard</h1>
           <p className="mt-1 text-slate-600">{user.email}</p>
         </div>
-        <Link
-          to="/sellers"
-          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
-        >
-          Manage sellers
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/sellers"
+            className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
+          >
+            Manage sellers
+          </Link>
+          <Link
+            to="/inventory"
+            className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Manage inventory
+          </Link>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
@@ -76,8 +84,8 @@ export default function DashboardPage() {
       </section>
 
       <p className="mt-8 text-sm text-slate-500">
-        Seller management is available now. Catalog and order tools arrive in
-        later phases.
+        Seller and inventory management are available now. Catalog and order
+        tools arrive in later phases.
       </p>
     </div>
   );

@@ -94,3 +94,27 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
   seller self-service and product ownership.
 - Demo data: renamed the seller store to `shopsphere-seller` and added a pending
   `demo-customer-store` application for the admin review flow.
+
+### Added — Phase 4: Inventory Management
+- New `inventory` app with `Inventory` (one-to-one with `Product`) holding on-hand
+  and reserved quantities, low-stock threshold, `track_inventory` and
+  `allow_backorder` flags; DB check constraint keeps reservations at or below
+  on-hand stock unless backorders are allowed.
+- Append-only `StockMovement` ledger records restocks, adjustments, reservations,
+  releases (and future sales/returns) with before/after snapshots and actor.
+- Derived `available_quantity` and `stock_status`
+  (`in_stock`/`low_stock`/`out_of_stock`/`backorder`) exposed in the API.
+- Inventory rows are auto-created for every product through a `post_save` signal;
+  a data migration backfilled products created before the app.
+- Services for settings updates, signed adjustments, reserve/release and movement
+  recording, all transactional; reserved stock cannot be set through the API.
+- Inventory API: list/detail by product slug, `PATCH` stock settings,
+  `POST /api/inventory/{slug}/adjust/`. Reads allow admins and sellers (own
+  products); writes require an approved seller or an admin.
+- Filters for search, low/out-of-stock, backorder and seller (admin), with ordering;
+  product responses now include `stock_status` and `available_quantity`.
+- Seller portal inventory page (stock table, settings form, quick adjustments) and
+  admin portal inventory page (all sellers, filters, search, edit/adjust).
+- Tests: 12 new (84 total) for auto-creation, statuses, permissions, ownership,
+  reservations, adjustments, filters, untracked stock and backorders.
+- Demo stock: headphones product set to 30 units via a live smoke test.

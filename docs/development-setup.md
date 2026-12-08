@@ -91,6 +91,22 @@ Frontends read `.env.local` (Next) / `.env.development` (Vite).
 - Suspending or rejecting a store archives its active products. Reinstating does not
   un-archive them; set the product status back to `active` when appropriate.
 
+## Inventory (Phase 4)
+
+- Seller portal: http://localhost:5173/inventory (seller accounts). Stock table plus
+  a settings form (on-hand stock, low-stock threshold, track/backorder flags) and a
+  quick signed adjustment with a reason.
+- Admin portal: http://localhost:5174/inventory (admin accounts). Same tools across
+  every seller, with status filter chips and search by product, SKU or seller.
+- API: `GET /api/inventory/`, `GET/PATCH /api/inventory/{product_slug}/`,
+  `POST /api/inventory/{product_slug}/adjust/`. Inventory rows are created
+  automatically with products and start at 0 units (`out_of_stock`).
+- Demo stock: the headphones product was set to 30 units in development. Reservations
+  are service-driven (`reserve_stock` / `release_stock`) and will be used by the cart
+  and order phases; no endpoint accepts `reserved_quantity`.
+- Useful admin filters: `?low_stock=true`, `?out_of_stock=true`, `?backorder=true`,
+  `?q=acme`, `?seller=<user id>`.
+
 ## Optional MinIO (media, later phases)
 
 The MinIO image registry may be unreachable on some networks, so it is behind a

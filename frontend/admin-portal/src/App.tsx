@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/AppLayout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import DashboardPage from "./pages/DashboardPage";
+import InventoryPage from "./pages/InventoryPage";
 import LoginPage from "./pages/LoginPage";
 import SellersPage from "./pages/SellersPage";
 import UnauthorizedPage from "./pages/UnauthorizedPage";
@@ -21,6 +22,7 @@ export default function App() {
       >
         <Route index element={<DashboardPage />} />
         <Route path="/sellers" element={<SellersPage />} />
+        <Route path="/inventory" element={<InventoryPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

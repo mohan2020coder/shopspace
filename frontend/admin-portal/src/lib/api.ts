@@ -1,6 +1,9 @@
 import { tokenStore } from "./token-store";
 import type {
   AuthSuccess,
+  Inventory,
+  InventoryAdjustment,
+  InventoryUpdate,
   LoginInput,
   SellerProfile,
   SellerStatus,
@@ -157,6 +160,24 @@ export const sellersApi = {
     return apiRequest<SellerProfile>(`/api/sellers/${slug}/manage/`, {
       method: "PATCH",
       body: { status },
+    });
+  },
+};
+
+export const inventoryApi = {
+  async list(): Promise<Inventory[]> {
+    return apiRequest<Inventory[]>("/api/inventory/?ordering=product__name");
+  },
+  async update(slug: string, input: InventoryUpdate): Promise<Inventory> {
+    return apiRequest<Inventory>(`/api/inventory/${slug}/`, {
+      method: "PATCH",
+      body: input,
+    });
+  },
+  async adjust(slug: string, input: InventoryAdjustment): Promise<Inventory> {
+    return apiRequest<Inventory>(`/api/inventory/${slug}/adjust/`, {
+      method: "POST",
+      body: input,
     });
   },
 };

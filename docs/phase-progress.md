@@ -7,8 +7,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 0 | Foundation and Environment Setup | ✅ |
 | 1 | Authentication and Authorization | ✅ |
 | 2 | Category, Brand and Product Management | ✅ |
-| 3 | Seller Management | 🟡 (awaiting review) |
-| 4 | Inventory Management | ⬜ |
+| 3 | Seller Management | ✅ |
+| 4 | Inventory Management | 🟡 (awaiting review) |
 | 5 | Customer Storefront | ⬜ |
 | 6 | Shopping Cart and Wishlist | ⬜ |
 | 7 | Promotions and Discounts | ⬜ |
@@ -103,7 +103,35 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
       visibility, ownership and seller product CRUD
 - [x] Live smoke test: seller created/updated/deleted a product; customer applied;
       admin sees both stores; both portals typecheck and build
-- [ ] Reviewed and approved by owner → then Phase 4
+- [x] Reviewed and approved by owner → Phase 4 unblocked
+
+## Phase 4 checklist
+
+- [x] `inventory` app registered; `Inventory` (one-to-one with `Product`) and
+      append-only `StockMovement` ledger with migration
+- [x] Stock fields: on-hand `quantity`, `reserved_quantity`, low-stock threshold,
+      `track_inventory`, `allow_backorder`; DB check constraint prevents on-hand
+      stock dropping below reservations unless backorders are allowed
+- [x] Derived state: available units and `in_stock` / `low_stock` / `out_of_stock` /
+      `backorder` status computed from stock settings
+- [x] Inventory rows auto-created for every product via signal; data migration
+      backfilled products that existed before the app
+- [x] Services for stock updates, signed adjustments, reserve/release and movement
+      recording; reserved stock is never set directly through the API
+- [x] Admin + seller API (`GET /api/inventory/`, detail by product slug,
+      `PATCH` stock settings, `POST /api/inventory/{slug}/adjust/`)
+- [x] Reads allow admins and any seller (own products only); writes require an
+      approved seller for their own products or an admin for any product
+- [x] Filters: text search, `low_stock`, `out_of_stock`, `backorder`, seller
+      (admin), ordering; product API now exposes `stock_status` and
+      `available_quantity`
+- [x] Seller portal inventory page: stock table, settings form, quick adjustments
+- [x] Admin portal inventory page: all sellers, status filters, search, edit/adjust
+- [x] Backend tests: 12 new (84 total) covering auto-creation, status computation,
+      permissions/ownership, reservations, adjustments, filters and backorders
+- [x] Live smoke test: admin patched/added stock via the API; seller saw only their
+      inventory; customer received `403`; both portals typecheck and build
+- [ ] Reviewed and approved by owner → then Phase 5
 
 ## Known issues / notes
 
@@ -125,3 +153,10 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
   still deferred; Phase 3 focused on seller management and the seller portal.
 - Demo data: `shopsphere-seller` is approved and owns the headphones product;
   `demo-customer-store` is a pending application for trying the admin approval flow.
+- Inventory is created automatically with 0 units, so new products start
+  `out_of_stock`. The demo headphones product currently has 30 units on hand.
+- Only the product API exposes stock right now; the storefront still has no catalog
+  or stock UI (deferred until the storefront phase).
+- `StockMovement` is an append-only audit ledger. Reserved stock changes through
+  services (`reserve_stock` / `release_stock`) and will be driven by cart/orders in
+  later phases; there is no public endpoint to set reservations directly.
