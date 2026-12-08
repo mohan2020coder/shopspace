@@ -6,8 +6,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 |------:|-------|:------:|
 | 0 | Foundation and Environment Setup | ✅ |
 | 1 | Authentication and Authorization | ✅ |
-| 2 | Category, Brand and Product Management | 🟡 (awaiting review) |
-| 3 | Seller Management | ⬜ |
+| 2 | Category, Brand and Product Management | ✅ |
+| 3 | Seller Management | 🟡 (awaiting review) |
 | 4 | Inventory Management | ⬜ |
 | 5 | Customer Storefront | ⬜ |
 | 6 | Shopping Cart and Wishlist | ⬜ |
@@ -77,7 +77,33 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] Django admin registrations; `manage.py check` clean; schema/docs 200
 - [x] 36 new tests (58 total) passing
 - [x] Demo catalog seeded in dev (Electronics > Audio, Acme, headphones)
-- [ ] Reviewed and approved by owner → then Phase 3
+- [x] Reviewed and approved by owner → Phase 3 unblocked
+
+## Phase 3 checklist
+
+- [x] `sellers` app registered; `SellerProfile` (store name/slug, contact, logo,
+      description, status, approved_at) with migration
+- [x] One store per seller account; profiles auto-created (approved) for seller users
+      via signal, with a data migration backfilling existing sellers
+- [x] Status workflow: `pending` → `approved` / `rejected`; approved → `suspended`
+- [x] Customers apply via `POST /api/sellers/apply/`; role stays `customer` until an
+      admin approves, which promotes the account to `seller`
+- [x] Suspending or rejecting a store archives its active products
+- [x] Public storefront reads (approved stores only); admins see every status
+- [x] Seller self-service store read/update via `GET/PATCH /api/sellers/me/`
+- [x] Admin management via `PATCH /api/sellers/{slug}/manage/` (status + fields)
+- [x] `IsApprovedSeller` / `IsAdminOrApprovedSeller` permissions
+- [x] Product writes opened to approved sellers with strict ownership checks
+      (sellers can only create/update/delete their own products)
+- [x] Sellers can list their own drafts with `GET /api/products/?mine=true`
+- [x] Seller portal UI: layout/nav, dashboard, store profile form, product CRUD
+      (create/edit/delete, images by URL, category/brand selects)
+- [x] Admin portal UI: sellers list, status filters, approve/suspend/reject
+- [x] Backend tests: 14 new (72 total) covering onboarding, status effects,
+      visibility, ownership and seller product CRUD
+- [x] Live smoke test: seller created/updated/deleted a product; customer applied;
+      admin sees both stores; both portals typecheck and build
+- [ ] Reviewed and approved by owner → then Phase 4
 
 ## Known issues / notes
 
@@ -92,3 +118,10 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
   media pipeline is wired up in a later phase.
 - Deleting a category is blocked while it has subcategories or products; deleting a
   brand is allowed and clears `Product.brand` (SET_NULL).
+- Sellers keep the `seller` role while suspended so they can still sign in, but
+  `IsApprovedSeller` blocks all product writes until reinstated.
+- The seller portal is seller-only now; admins use the admin portal.
+- Storefront catalog pages (`/products`, product detail) and admin catalog CRUD are
+  still deferred; Phase 3 focused on seller management and the seller portal.
+- Demo data: `shopsphere-seller` is approved and owns the headphones product;
+  `demo-customer-store` is a pending application for trying the admin approval flow.

@@ -155,3 +155,51 @@ service guarantees at most one primary image, defaulting to the first.
 - Try creating a product with the same SKU for two different sellers and explain the
   database result.
 - Move a category under its grandchild and read the `400` message.
+
+## Phase 3 — Seller Management
+
+### Profile is not the role
+A store (`SellerProfile`) and the account role are deliberately separate. Applying
+creates a `pending` profile but the user is still a `customer`; only an admin
+approval flips `role` to `seller` in the same transaction. That keeps "who may sign
+in where" (role) apart from "is this shop open" (status), and makes rejection safe.
+
+### Onboarding is a small state machine
+`pending → approved`, `pending → rejected`, `approved → suspended`,
+`suspended → approved`. Each transition has side effects in one service:
+approval stamps `approved_at` and promotes the user; suspension/rejection archives
+active products. Keeping transitions in `services.set_status` means the API, the
+Django admin action and any future job share the same rules.
+
+### Inject identity, don't trust the payload
+Sellers send product writes without a `seller` field (or with a wrong one). The
+serializer overwrites it with `request.user`. On update/delete the view re-checks
+ownership after fetching the object. This is the same defense-in-depth idea as
+price `CheckConstraint`s: a crafted request should not be able to cross stores.
+
+### Role alone is not enough
+`IsSeller` says "this is a seller account". `IsApprovedSeller` adds "and the store
+is approved", which is what product writes need. Splitting the two avoids blocking
+a suspended seller from reading their dashboard while still stopping them from
+publishing.
+
+### Signals for invariants, migrations for history
+Every seller account should have a store, so a `post_save` signal creates an
+approved profile when a seller user is saved. Signals do not run for rows that
+already exist, so a data migration backfilled the sellers created in earlier
+phases. Use signals for "always true going forward", migrations for "fix the past".
+
+### Two UIs, one contract
+The seller portal and admin portal are thin: TanStack Query fetches, forms send
+JSON, and every rule (ownership, status, validation) stays in Django. The admin
+portal only calls `/sellers/{slug}/manage/`; the seller portal only touches
+`/sellers/me/` and `/products/`. Clear endpoints keep the portals from growing
+business logic of their own.
+
+### Exercise
+- Suspend the demo seller in the admin portal and explain why the product disappears
+  from the public list but still exists in the database.
+- Send a seller product create request with `seller` set to another user and verify
+  whose id ends up on the row.
+- Add a `rejected → pending` re-application test and check the role stays
+  `customer`.

@@ -109,7 +109,42 @@ Key rules:
 - `CHECK price > 0` and `CHECK compare_at_price IS NULL OR compare_at_price >= price`.
 - `product.slug` globally unique for URL lookups; images ordered, one primary.
 
+## Phase 3 tables
 
+Seller storefront profiles. Products already point at the user, not the profile, so
+approval never rewrites catalog foreign keys.
+
+```mermaid
+erDiagram
+    SELLER_PROFILE {
+        bigint id PK
+        bigint user_id FK,UK
+        string store_name
+        string slug UK
+        string tagline
+        text description
+        string logo_url
+        string support_email
+        string phone
+        string status
+        datetime approved_at
+    }
+    USER ||--|| SELLER_PROFILE : "owns"
+    USER ||--o{ PRODUCT : "sells"
+```
+
+Key rules:
+
+- `seller_profile.user_id` — one-to-one with `accounts_user`; a user has at most one
+  store. Deleting the user cascades the profile (and their products).
+- `status` is `pending | approved | suspended | rejected`; new applications start
+  `pending`. An admin decision sets `approved_at` and, on approval, promotes the
+  user's role to `seller` in the same transaction.
+- `slug` is globally unique for store URLs; collisions return a field-level `400`.
+- Suspension/rejection archives the store's `active` products (status → `archived`)
+  in the same transaction; approval does not un-archive them automatically.
+- Seller accounts get an approved profile automatically via a signal; the data
+  migration backfills sellers created before Phase 3.
 
 Product/variant/listing/inventory, orders/order-items with price snapshots,
 payments/payment-transactions, refunds, commissions and settlements are designed

@@ -65,3 +65,32 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
   rules, visibility, filters and image management.
 - Seeded a demo catalog in development (Electronics > Audio, brand Acme, a
   featured headphone product).
+
+### Added — Phase 3: Seller Management
+- New `sellers` app with `SellerProfile` (store name/slug, tagline, description,
+  logo, support email, phone, status, `approved_at`); one store per seller account.
+- Seller profiles are auto-created (approved) for seller accounts via a `post_save`
+  signal, plus a data migration backfilling existing sellers.
+- Onboarding workflow: customers apply with `POST /api/sellers/apply/`; the account
+  keeps the `customer` role and a `pending` store until an admin approves it, which
+  promotes the user to `seller`.
+- Admin decisions via `PATCH /api/sellers/{slug}/manage/` (`approved`, `suspended`,
+  `rejected`) and Django admin actions; suspension/rejection archives active products.
+- Public storefront reads (`GET /api/sellers/`, `/api/sellers/{slug}/`) expose
+  approved stores only; admins see every status.
+- Seller self-service store profile via `GET/PATCH /api/sellers/me/`
+  (`IsSeller`); status cannot be changed from this endpoint.
+- New permissions `IsApprovedSeller` and `IsAdminOrApprovedSeller`.
+- Product writes opened to approved sellers with ownership enforcement: sellers
+  create products under their own account (the `seller` field is injected
+  server-side) and can only update/delete their own products.
+- `GET /api/products/?mine=true` lets sellers list their own products including
+  drafts; seller visibility now includes their own drafts on detail reads.
+- Seller portal: app layout/nav, dashboard with store status and product count,
+  store profile editor, and full product CRUD (category/brand selects, image URLs,
+  draft/active/archived, featured toggle).
+- Admin portal: sellers list with status filters and approve/suspend/reject actions.
+- Tests: 14 new (72 total) for onboarding, status side effects, store visibility,
+  seller self-service and product ownership.
+- Demo data: renamed the seller store to `shopsphere-seller` and added a pending
+  `demo-customer-store` application for the admin review flow.

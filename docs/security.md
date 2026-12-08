@@ -46,6 +46,26 @@
 - Category deletion is blocked while products/subcategories exist (PROTECT-style
   safety) to avoid unintended cascades.
 
+## Phase 3 — Seller management
+
+- Applying for a store does **not** grant seller powers: the account stays
+  `customer` and the store stays `pending` until an admin approves it. Approval is
+  the only path that promotes the role, and it happens server-side.
+- Writes are gated by `IsAdminOrApprovedSeller`; `IsApprovedSeller` additionally
+  requires the store's status to be `approved`, so suspended sellers keep read
+  access but cannot create or change products.
+- Object-level ownership is enforced twice: sellers can only find their own
+  products in the queryset (their own drafts included), and update/delete re-check
+  `product.seller_id == request.user.id` before touching the row.
+- The `seller` field on product writes is injected from the authenticated user for
+  sellers, so a crafted payload cannot publish under another store.
+- Sellers can edit only public store fields through `/api/sellers/me/`; `status` is
+  ignored there and only admins can approve, suspend or reject via `/manage/`.
+- Suspension/rejection archives active products transactionally, so a suspended
+  store disappears from public listings without deleting catalog history.
+- Public store reads filter to `approved`, so pending or rejected applications and
+  their support contact details are not exposed.
+
 ## Standing rules
 
 - Authorization is enforced on the backend; frontend guards are UX only.
@@ -56,6 +76,7 @@
 
 ## Roadmap
 
-Object-level permissions for sellers (Phase 3), webhook signature verification and
-idempotency (Phase 9), rate limiting, audit logs, HttpOnly-cookie token storage,
-file-upload validation and dependency scanning (Phase 18).
+Webhook signature verification and idempotency (Phase 9), rate limiting, audit logs,
+HttpOnly-cookie token storage, file-upload validation and dependency scanning
+(Phase 18). Seller object-level permissions landed in Phase 3; keep extending the
+same queryset + ownership-check pattern for orders and inventory.

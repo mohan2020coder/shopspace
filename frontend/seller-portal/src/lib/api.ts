@@ -1,5 +1,16 @@
 import { tokenStore } from "./token-store";
-import type { AuthSuccess, LoginInput, User } from "./types";
+import type {
+  AuthSuccess,
+  BrandOption,
+  CategoryOption,
+  LoginInput,
+  Paginated,
+  Product,
+  ProductInput,
+  SellerProfile,
+  SellerStoreInput,
+  User,
+} from "./types";
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
@@ -142,3 +153,47 @@ export interface HealthPayload {
 export async function fetchHealth(): Promise<HealthPayload> {
   return apiRequest<HealthPayload>("/api/health/", {}, { auth: false });
 }
+
+export const sellersApi = {
+  async me(): Promise<SellerProfile> {
+    return apiRequest<SellerProfile>("/api/sellers/me/");
+  },
+  async updateMe(input: Partial<SellerStoreInput>): Promise<SellerProfile> {
+    return apiRequest<SellerProfile>("/api/sellers/me/", {
+      method: "PATCH",
+      body: input,
+    });
+  },
+};
+
+export const catalogApi = {
+  async listMine(): Promise<Paginated<Product>> {
+    return apiRequest<Paginated<Product>>(
+      "/api/products/?mine=true&page_size=100&ordering=-created_at",
+    );
+  },
+  async getProduct(slug: string): Promise<Product> {
+    return apiRequest<Product>(`/api/products/${slug}/`);
+  },
+  async createProduct(input: ProductInput): Promise<Product> {
+    return apiRequest<Product>("/api/products/", {
+      method: "POST",
+      body: input,
+    });
+  },
+  async updateProduct(slug: string, input: ProductInput): Promise<Product> {
+    return apiRequest<Product>(`/api/products/${slug}/`, {
+      method: "PATCH",
+      body: input,
+    });
+  },
+  async deleteProduct(slug: string): Promise<void> {
+    await apiRequest(`/api/products/${slug}/`, { method: "DELETE" });
+  },
+  async categories(): Promise<CategoryOption[]> {
+    return apiRequest<CategoryOption[]>("/api/categories/", {}, { auth: false });
+  },
+  async brands(): Promise<BrandOption[]> {
+    return apiRequest<BrandOption[]>("/api/brands/", {}, { auth: false });
+  },
+};

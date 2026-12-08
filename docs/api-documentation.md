@@ -84,11 +84,37 @@ Always `200` with a generic message (does not reveal whether the email exists).
 ```
 `200` → `{ "detail": "Password has been reset." }`; invalid link → `400`.
 
+## Sellers
+
+Store profiles for marketplace sellers. Reads are public but only `approved`
+stores are exposed; admins see every status. Applying never changes the account
+role by itself — approval promotes `customer` → `seller`.
+
+- `GET /api/sellers/` — approved stores. Admins see all statuses.
+- `GET /api/sellers/{slug}/` — store detail (includes `products_count` and owner
+  summary). Pending/suspended/rejected stores return `404` to the public.
+- `POST /api/sellers/apply/` — authenticated customer. Body: `store_name`
+  (required), optional `slug`, `tagline`, `description`, `logo_url`,
+  `support_email`, `phone`. Creates a `pending` store; a second application while
+  pending returns `400 detail`. Re-applying after rejection updates the store back
+  to `pending`.
+- `GET /api/sellers/me/` — seller only. Returns the caller's store, creating an
+  approved profile if one is missing.
+- `PATCH /api/sellers/me/` — seller only. Updates the editable store fields. The
+  `status` field is ignored here; sellers cannot self-approve.
+- `PATCH /api/sellers/{slug}/manage/` — admin. Updates store fields and/or
+  `status=pending|approved|suspended|rejected`.
+  - `approved`: sets `approved_at` and promotes the owner to `seller`.
+  - `suspended` / `rejected`: archives the store's active products; suspension
+    keeps the `seller` role so the owner can still sign in and see the store.
+- Public store slugs are unique; collisions return `400 slug`.
+
 ## Catalog
 
 Public read endpoints require no authentication and expose only active records.
-Admins (JWT with role `admin` or superuser) see inactive/draft records and are the
-only ones allowed to write. List responses for products are paginated.
+Admins (JWT with role `admin` or superuser) see inactive/draft records and can write
+everything. Approved sellers can write only their own products. List responses for
+products are paginated.
 
 ### Categories
 
@@ -127,9 +153,10 @@ explicit `slug` that already exists returns `400`.
   - `seller=<user id>`
   - `ordering=price|-price|name|-name|created_at|-created_at|updated_at|-updated_at`
   - `status=draft|active|archived` (admins only; ignored for public)
+  - `mine=true` (sellers only; lists the caller's products, including drafts)
 - `GET /api/products/{slug}/` — full detail (images, seller, category, brand).
-  Drafts/archived return `404` to the public.
-- `POST /api/products/` — admin. Body example:
+  Drafts/archived return `404` to the public, but a seller can read their own.
+- `POST /api/products/` — admin or approved seller. Body example:
 
 ```json
 {
@@ -151,10 +178,15 @@ explicit `slug` that already exists returns `400`.
 }
 ```
 
-- `PATCH /api/products/{slug}/` — admin. Send `images` to replace the whole set;
-  omit to keep existing images. `400` on duplicate SKU for the same seller, price
-  `<= 0`, or `compare_at_price < price`.
-- `DELETE /api/products/{slug}/` — admin (cascades images).
+- `PATCH /api/products/{slug}/` — admin or the owning seller. Send `images` to
+  replace the whole set; omit to keep existing images. `400` on duplicate SKU for
+  the same seller, price `<= 0`, or `compare_at_price < price`.
+- `DELETE /api/products/{slug}/` — admin or the owning seller (cascades images).
+
+Sellers omit `seller` when creating a product: the server injects their account and
+ignores any other seller id. Sellers attempting to modify another seller's product
+receive `403` (active) or `404` (non-visible). Admins must provide `seller` when
+creating a product and may reassign it.
 
 List items include `category`/`brand` summaries, `seller_email` and
 `primary_image`; detail adds `images`, `seller`, `short_description`,

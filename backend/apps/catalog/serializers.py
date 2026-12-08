@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from apps.brands.models import Brand
 from apps.categories.models import Category
+from apps.common.roles import user_is_admin
 
 from . import services
 from .models import Product, ProductImage
@@ -102,7 +103,8 @@ class ProductDetailSerializer(ProductListSerializer):
 
 class ProductWriteSerializer(serializers.ModelSerializer):
     seller = serializers.PrimaryKeyRelatedField(
-        queryset=User.objects.filter(role="seller")
+        queryset=User.objects.filter(role="seller"),
+        required=False,
     )
     category = serializers.SlugRelatedField(
         slug_field="slug", queryset=Category.objects.all()
@@ -144,6 +146,25 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         }
 
     def validate(self, attrs):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+
+        if user_is_admin(user):
+            if self.instance is None and not attrs.get("seller"):
+                raise serializers.ValidationError(
+                    {"seller": "Seller is required."}
+                )
+        elif (
+            getattr(user, "is_authenticated", False)
+            and getattr(user, "role", None) == "seller"
+        ):
+            # Sellers can only publish under their own account.
+            attrs["seller"] = (
+                self.instance.seller if self.instance is not None else user
+            )
+        elif self.instance is None and not attrs.get("seller"):
+            raise serializers.ValidationError({"seller": "Seller is required."})
+
         price = attrs.get("price", getattr(self.instance, "price", None))
         if price is not None and price <= 0:
             raise serializers.ValidationError(

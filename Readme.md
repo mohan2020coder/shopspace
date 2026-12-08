@@ -33,23 +33,34 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phase 1 complete. Phase 2 (categories, brands, products) in progress and awaiting
+Phases 0–2 complete. Phase 3 (seller management) is implemented and awaiting
 review.
 
-### Auth test accounts (Phase 1)
-
-Seeded via Django shell for exercising the portals (development only):
+### Test accounts (development only)
 
 | Role | Email | Password |
 |------|-------|----------|
 | Seller | `seller@shopsphere.test` | `Password123!` |
 | Admin | `admin@shopsphere.test` | `Password123!` |
+| Customer | `customer@shopsphere.test` | `Password123!` |
 
-Customers self-register on the storefront at http://localhost:3000/register.
+The customer owns the pending `demo-customer-store` application, useful for trying
+the admin approve/reject flow. Customers can also self-register at
+http://localhost:3000/register.
 
 ### Catalog API (Phase 2)
 
 Public reads: `/api/categories/`, `/api/categories/tree/`, `/api/brands/`,
-`/api/products/` (filterable/paginated). Writes require an admin JWT and are the
-same URLs (`POST`/`PATCH`/`DELETE`). A small demo catalog is seeded in development;
-manage data in the Django admin at http://localhost:8000/admin/.
+`/api/products/` (filterable/paginated). Admins can write to the same URLs; approved
+sellers can create/update/delete only their own products. A demo catalog is seeded
+in development; manage data in the Django admin at http://localhost:8000/admin/.
+
+### Seller management (Phase 3)
+
+- Seller portal (http://localhost:5173): dashboard, store profile editor and product
+  CRUD for `seller@shopsphere.test`.
+- API: `GET /api/sellers/`, `GET /api/sellers/{slug}/`, `POST /api/sellers/apply/`,
+  `GET/PATCH /api/sellers/me/`, `PATCH /api/sellers/{slug}/manage/` (admin).
+- Admin portal (http://localhost:5174/sellers): approve, suspend or reject stores.
+- Approved sellers publish products with `POST /api/products/` (the seller is taken
+  from the JWT); `GET /api/products/?mine=true` lists their own items including drafts.

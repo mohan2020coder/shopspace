@@ -74,6 +74,23 @@ Frontends read `.env.local` (Next) / `.env.development` (Vite).
 - A demo catalog is seeded in development: Electronics > Audio, brand Acme, and a
   featured headphone product. Reset with `docker compose down -v` (destroys data).
 
+## Seller management (Phase 3)
+
+- Seller portal: http://localhost:5173 (`seller@shopsphere.test` / `Password123!`).
+  Dashboard, store profile and product CRUD (create/edit/delete, image URLs).
+- Admin portal: http://localhost:5174/sellers (`admin@shopsphere.test`) to approve,
+  suspend or reject stores.
+- Demo data: the seller's store is `shopsphere-seller` (approved) and owns the
+  headphones product; `demo-customer-store` is a pending application owned by
+  `customer@shopsphere.test` (`Password123!`) for exercising the review flow.
+- Customer application API: `POST /api/sellers/apply/` with `{ "store_name": "…" }`.
+  The account keeps the `customer` role until an admin approves it.
+- Seller product writes use the same `/api/products/` URLs; the seller is taken
+  from the JWT. `GET /api/products/?mine=true` lists the caller's own products,
+  including drafts.
+- Suspending or rejecting a store archives its active products. Reinstating does not
+  un-archive them; set the product status back to `active` when appropriate.
+
 ## Optional MinIO (media, later phases)
 
 The MinIO image registry may be unreachable on some networks, so it is behind a

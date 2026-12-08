@@ -66,12 +66,38 @@ def test_anonymous_cannot_create_product(api, seller, make_category):
 
 
 @pytest.mark.django_db
-def test_seller_cannot_create_product(api, seller, make_category):
+def test_seller_creates_product_under_own_account(
+    api, seller, other_seller, make_category
+):
     category = make_category(name="Mice", slug="mice")
     api.force_authenticate(seller)
+    payload = product_payload(
+        other_seller,
+        category,
+        name="Seller Mouse",
+        sku="SM-001",
+    )
+
+    response = api.post(reverse(LIST), payload, format="json")
+
+    assert response.status_code == 201, response.json()
+    body = response.json()
+    assert body["seller"] == {"id": seller.pk, "email": seller.email}
+    assert Product.objects.get(slug=body["slug"]).seller_id == seller.pk
+
+
+@pytest.mark.django_db
+def test_suspended_seller_cannot_create_product(api, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    profile = seller.seller_profile
+    profile.status = "suspended"
+    profile.save()
+    api.force_authenticate(seller)
+
     response = api.post(
         reverse(LIST), product_payload(seller, category), format="json"
     )
+
     assert response.status_code == 403
 
 
@@ -314,11 +340,84 @@ def test_admin_deletes_product(
 
 
 @pytest.mark.django_db
-def test_non_admin_cannot_delete_product(
+def test_seller_can_update_and_delete_own_product(
     api, seller, make_category, make_product
 ):
     category = make_category(name="Gadgets", slug="gadgets")
-    make_product(seller=seller, category=category, name="Safe", slug="safe")
+    make_product(
+        seller=seller,
+        category=category,
+        name="Mine",
+        slug="mine",
+        sku="MINE-1",
+        status=Product.Status.DRAFT,
+    )
     api.force_authenticate(seller)
+
+    updated = api.patch(
+        reverse(DETAIL, args=["mine"]), {"price": "75.00"}, format="json"
+    )
+    assert updated.status_code == 200, updated.json()
+    assert updated.json()["price"] == "75.00"
+
+    assert api.delete(reverse(DETAIL, args=["mine"])).status_code == 204
+
+
+@pytest.mark.django_db
+def test_seller_cannot_manage_other_sellers_product(
+    api, seller, other_seller, make_category, make_product
+):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(
+        seller=other_seller, category=category, name="Theirs", slug="theirs"
+    )
+    api.force_authenticate(seller)
+
+    assert (
+        api.patch(
+            reverse(DETAIL, args=["theirs"]),
+            {"price": "1.00"},
+            format="json",
+        ).status_code
+        == 403
+    )
+    assert api.delete(reverse(DETAIL, args=["theirs"])).status_code == 403
+
+
+@pytest.mark.django_db
+def test_seller_mine_list_includes_own_drafts(
+    api, seller, other_seller, make_category, make_product
+):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(
+        seller=seller, category=category, name="My Active", slug="my-active"
+    )
+    make_product(
+        seller=seller,
+        category=category,
+        name="My Draft",
+        slug="my-draft",
+        status=Product.Status.DRAFT,
+    )
+    make_product(
+        seller=other_seller,
+        category=category,
+        name="Their Active",
+        slug="their-active",
+    )
+    api.force_authenticate(seller)
+
+    body = api.get(reverse(LIST), {"mine": "true"}).json()
+
+    assert {p["slug"] for p in body["results"]} == {"my-active", "my-draft"}
+
+
+@pytest.mark.django_db
+def test_customer_cannot_delete_product(
+    api, customer, seller, make_category, make_product
+):
+    category = make_category(name="Gadgets", slug="gadgets")
+    make_product(seller=seller, category=category, name="Safe", slug="safe")
+    api.force_authenticate(customer)
 
     assert api.delete(reverse(DETAIL, args=["safe"])).status_code == 403

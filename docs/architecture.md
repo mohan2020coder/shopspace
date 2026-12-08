@@ -46,10 +46,11 @@ Rules:
 `orders`, `payments`, `shipping`, `returns`, `reviews`, `marketplace`,
 `notifications`, `reporting`.
 
-`common`, `accounts`, `categories`, `brands` and `catalog` exist so far.
+`common`, `accounts`, `categories`, `brands`, `catalog` and `sellers` exist so far.
 
 - `accounts` (Phase 1): email login, roles, profiles, JWT and email/password flows.
 - `categories` / `brands` / `catalog` (Phase 2): taxonomy and product data.
+- `sellers` (Phase 3): store profiles, applications and approval status.
 
 Other apps are added in their own phases.
 
@@ -67,13 +68,32 @@ Category (self-FK parent)          Brand
 
 - Products belong to a seller account, reference one category and an optional
   brand. Stock and pricing history arrive with the inventory/promotions phases.
-- Public reads expose active records only; admins see everything and are the only
-  writers for now. Seller self-service product management lands in Phase 3.
+- Public reads expose active records only; admins see everything. Writes are open
+  to admins and approved sellers (own products only).
 
-## Catalog request flow (Phase 2)
+## Seller model (Phase 3)
 
 ```
-GET /api/products/?category=audio
+User (role=customer|seller|admin) ──1:1──► SellerProfile
+                                              │ status: pending/approved/
+                                              │         suspended/rejected
+                                              ▼
+                                       User.products (seller FK)
+```
+
+- The store profile is separate from the user record: a customer can apply and
+  keep their role while the store waits in `pending`.
+- Approving promotes the user to `seller`; suspension keeps the role but
+  `IsApprovedSeller` blocks product writes until reinstated.
+- Seller accounts are auto-provisioned with an approved profile by a signal; a data
+  migration backfilled sellers that existed before the app.
+- Public store reads expose approved profiles only; admins see every status.
+- Suspending/rejecting a store archives its active products in the same transaction.
+
+## Catalog request flow (Phase 2/3)
+
+```
+GET /api/products/?mine=true
   → ProductViewSet.get_queryset
       → selectors.product_queryset (visibility by role)
       → selectors.filter_products (filters, descendants, ordering)
@@ -81,7 +101,8 @@ GET /api/products/?category=audio
 ```
 
 Writes go `view → serializer → services` (atomic), with slug/SKU/price rules and
-image syncing owned by the services layer.
+image syncing owned by the services layer. Sellers have the `seller` field injected
+from the JWT; ownership is checked again when fetching the object.
 
 ## Authentication flow (Phase 1)
 

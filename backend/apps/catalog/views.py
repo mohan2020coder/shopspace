@@ -1,13 +1,20 @@
-"""Product API: public browsing plus admin-only management."""
+"""Product API: public browsing plus admin and seller management.
+
+Admins can manage every product. Approved sellers can manage only the products
+they own, and only after their store has been approved.
+"""
+from django.db.models import Q
 from rest_framework import status, viewsets
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from apps.accounts.permissions import IsAdminRole
 from apps.common.pagination import DefaultPagination
 from apps.common.roles import user_is_admin
+from apps.sellers.permissions import IsAdminOrApprovedSeller
 
 from . import selectors, services
+from .models import Product
 from .serializers import (
     ProductDetailSerializer,
     ProductListSerializer,
@@ -22,14 +29,41 @@ class ProductViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
             return [AllowAny()]
-        return [IsAdminRole()]
+        return [IsAdminOrApprovedSeller()]
+
+    def _is_seller(self) -> bool:
+        user = self.request.user
+        return bool(
+            getattr(user, "is_authenticated", False)
+            and getattr(user, "role", None) == "seller"
+        )
 
     def get_queryset(self):
-        admin = user_is_admin(self.request.user)
-        queryset = selectors.product_queryset(include_all=admin)
-        return selectors.filter_products(
-            queryset, self.request.query_params, allow_status=admin
-        )
+        user = self.request.user
+        params = self.request.query_params
+
+        if user_is_admin(user):
+            queryset = selectors.product_queryset(include_all=True)
+            return selectors.filter_products(
+                queryset, params, allow_status=True
+            )
+
+        if self._is_seller():
+            mine = (params.get("mine") or "").lower() in ("1", "true", "yes")
+            if mine:
+                queryset = selectors.product_queryset(include_all=True).filter(
+                    seller=user
+                )
+                return selectors.filter_products(
+                    queryset, params, allow_status=True
+                )
+            # Sellers see their own drafts plus everyone's active products.
+            queryset = selectors.product_queryset(include_all=True).filter(
+                Q(seller=user) | Q(status=Product.Status.ACTIVE)
+            )
+            return selectors.filter_products(queryset, params)
+
+        return selectors.filter_products(selectors.product_queryset(), params)
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -44,8 +78,17 @@ class ProductViewSet(viewsets.ModelViewSet):
             fresh, context=self.get_serializer_context()
         )
 
+    def _enforce_ownership(self, instance) -> None:
+        user = self.request.user
+        if user_is_admin(user):
+            return
+        if instance.seller_id != user.pk:
+            raise PermissionDenied("You can only manage your own products.")
+
     def create(self, request, *args, **kwargs):
-        serializer = ProductWriteSerializer(data=request.data)
+        serializer = ProductWriteSerializer(
+            data=request.data, context=self.get_serializer_context()
+        )
         serializer.is_valid(raise_exception=True)
         product = serializer.save()
         return Response(
@@ -55,8 +98,12 @@ class ProductViewSet(viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop("partial", False)
         instance = self.get_object()
+        self._enforce_ownership(instance)
         serializer = ProductWriteSerializer(
-            instance, data=request.data, partial=partial
+            instance,
+            data=request.data,
+            partial=partial,
+            context=self.get_serializer_context(),
         )
         serializer.is_valid(raise_exception=True)
         product = serializer.save()
@@ -64,5 +111,6 @@ class ProductViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
+        self._enforce_ownership(instance)
         services.delete_product(instance)
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -1,5 +1,11 @@
 import { tokenStore } from "./token-store";
-import type { AuthSuccess, LoginInput, User } from "./types";
+import type {
+  AuthSuccess,
+  LoginInput,
+  SellerProfile,
+  SellerStatus,
+  User,
+} from "./types";
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
@@ -142,3 +148,15 @@ export interface HealthPayload {
 export async function fetchHealth(): Promise<HealthPayload> {
   return apiRequest<HealthPayload>("/api/health/", {}, { auth: false });
 }
+
+export const sellersApi = {
+  async list(): Promise<SellerProfile[]> {
+    return apiRequest<SellerProfile[]>("/api/sellers/");
+  },
+  async setStatus(slug: string, status: SellerStatus): Promise<SellerProfile> {
+    return apiRequest<SellerProfile>(`/api/sellers/${slug}/manage/`, {
+      method: "PATCH",
+      body: { status },
+    });
+  },
+};
