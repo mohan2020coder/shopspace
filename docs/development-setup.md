@@ -1,0 +1,76 @@
+# Development Setup
+
+## Prerequisites
+
+- Docker Desktop (running) with Docker Compose v2
+- Git
+- (Optional, host only) Python 3.11 and Node.js 22 LTS — apps run in Docker, so not required.
+
+## Start the whole stack
+
+```powershell
+docker compose up --build
+```
+
+First run builds images and `npm install`s the three frontends (a few minutes).
+Subsequent runs are fast because `node_modules` are kept in named volumes.
+
+| Service | URL |
+|---------|-----|
+| API health | http://localhost:8000/api/health/ |
+| API docs | http://localhost:8000/api/docs/ |
+| Storefront | http://localhost:3000 |
+| Seller portal | http://localhost:5173 |
+| Admin portal | http://localhost:5174 |
+
+## Common commands
+
+```powershell
+# Status / logs
+docker compose ps
+docker compose logs -f backend
+docker compose logs -f storefront
+
+# Django management
+docker compose exec backend python manage.py check
+docker compose exec backend python manage.py makemigrations
+docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py createsuperuser
+
+# Tests
+docker compose exec backend pytest
+
+# Shell
+docker compose exec backend python manage.py shell
+docker compose exec postgres psql -U shopsphere -d shopsphere
+
+# Stop / reset
+docker compose down
+docker compose down -v          # also deletes DB + node_modules volumes
+```
+
+## Environment variables
+
+Backend reads `backend/.env` (git-ignored; see `backend/.env.example`).
+Frontends read `.env.local` (Next) / `.env.development` (Vite).
+
+## Optional MinIO (media, later phases)
+
+The MinIO image registry may be unreachable on some networks, so it is behind a
+profile and not started by default:
+
+```powershell
+docker compose --profile storage up -d minio
+# console: http://localhost:9001  (minioadmin / minioadmin)
+```
+
+## Troubleshooting
+
+- **`npm.ps1 cannot be loaded`** — PowerShell execution policy blocks npm.
+  Use `cmd /c npm ...` / `cmd /c npx ...`, or (optionally) run
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- **Host `python` is 3.8** — irrelevant for Docker runs. If you ever run Django
+  on the host, use `py -3.11`.
+- **`minio` pull denied** — registry blocked; leave it disabled until media work.
+- **Port already in use** — stop the conflicting process or change the host port
+  mapping in `docker-compose.yml`.

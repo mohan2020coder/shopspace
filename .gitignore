@@ -1,0 +1,50 @@
+# --- Python / Django ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+db.sqlite3
+db.sqlite3-journal
+/backend/staticfiles/
+/backend/media/
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.log
+
+# --- Node / frontends ---
+node_modules/
+.next/
+out/
+dist/
+dist-ssr/
+*.local
+.vite/
+*.tsbuildinfo
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+!*.env.example
+!.env.local.example
+!**/.env.*.example
+
+# --- Docker / data ---
+/data/
+pgdata/
+minio_data/
+
+# --- Editor / OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# --- Misc ---
+*.bak
+*.tmp
