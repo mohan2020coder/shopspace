@@ -5,6 +5,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
 import { useAuth } from "../auth/AuthContext";
+import { Notice, inputClass, labelText, primaryButton } from "../components/ui";
 import { apiErrorMessage } from "../lib/api";
 
 const schema = z.object({
@@ -39,64 +40,123 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold uppercase tracking-wide text-brand">
-          ShopSphere · Admin
-        </p>
-        <h1 className="mt-2 text-2xl font-bold">Admin sign in</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Restricted to marketplace administrators.
-        </p>
+    <div className="min-h-screen bg-slate-950 lg:grid lg:grid-cols-2">
+      <section className="relative hidden overflow-hidden p-12 lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -left-24 top-1/3 h-80 w-80 rounded-full bg-brand/30 blur-3xl" />
+        <div className="pointer-events-none absolute right-10 bottom-10 h-56 w-56 rounded-full bg-violet-400/10 blur-3xl" />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
-          {serverError && (
-            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {serverError}
+        <div className="relative flex items-center gap-3">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand text-lg font-black text-white shadow-lg shadow-brand/30">
+            S
+          </span>
+          <div>
+            <p className="text-sm font-bold tracking-tight text-white">ShopSphere</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+              Admin console
             </p>
-          )}
+          </div>
+        </div>
 
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-              {...register("email")}
-            />
-            {errors.email && (
-              <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
-            )}
+        <div className="relative max-w-md">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">
+            Marketplace control
+          </p>
+          <h1 className="mt-4 text-4xl font-black leading-tight tracking-tight text-white">
+            Keep the marketplace healthy and trusted.
+          </h1>
+          <p className="mt-4 text-sm leading-7 text-slate-400">
+            Review seller applications, monitor stock across the platform, and
+            act quickly when something needs attention.
+          </p>
+        </div>
+
+        <p className="relative text-xs text-slate-600">
+          ShopSphere marketplace · Admin console
+        </p>
+      </section>
+
+      <section className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12 sm:px-8">
+        <div className="w-full max-w-md">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-lg font-black text-white">
+              S
+            </span>
+            <div>
+              <p className="text-sm font-bold tracking-tight text-slate-900">
+                ShopSphere
+              </p>
+              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                Admin console
+              </p>
+            </div>
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-              {...register("password")}
-            />
-            {errors.password && (
-              <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
-            )}
+          <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              Admin sign in
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Restricted to marketplace administrators.
+            </p>
+
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
+              {serverError && (
+                <Notice tone="error" title="Sign in failed">
+                  {serverError}
+                </Notice>
+              )}
+
+              <div>
+                <label htmlFor="email" className={labelText}>
+                  Email
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  className={inputClass}
+                  {...register("email")}
+                />
+                {errors.email && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-600">
+                    {errors.email.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="password" className={labelText}>
+                  Password
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  className={inputClass}
+                  {...register("password")}
+                />
+                {errors.password && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-600">
+                    {errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className={primaryButton + " w-full"}
+              >
+                {isSubmitting ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark disabled:opacity-60"
-          >
-            {isSubmitting ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-      </div>
+          <p className="mt-6 text-center text-xs leading-5 text-slate-500">
+            If you need admin access, contact the platform owner.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

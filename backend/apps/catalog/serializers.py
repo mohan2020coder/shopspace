@@ -113,7 +113,13 @@ class ProductDetailSerializer(ProductListSerializer):
         )
 
     def get_seller(self, obj: Product) -> dict:
-        return {"id": obj.seller_id, "email": obj.seller.email}
+        profile = getattr(obj.seller, "seller_profile", None)
+        return {
+            "id": obj.seller_id,
+            "email": obj.seller.email,
+            "store_name": getattr(profile, "store_name", None),
+            "store_slug": getattr(profile, "slug", None),
+        }
 
 
 class ProductWriteSerializer(serializers.ModelSerializer):

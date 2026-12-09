@@ -23,7 +23,7 @@ ORDERING_CHOICES = {
 
 def product_queryset(*, include_all: bool = False) -> QuerySet[Product]:
     queryset = Product.objects.select_related(
-        "seller", "category", "brand", "inventory"
+        "seller", "seller__seller_profile", "category", "brand", "inventory"
     ).prefetch_related("images")
     if not include_all:
         queryset = queryset.filter(status=Product.Status.ACTIVE)

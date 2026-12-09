@@ -50,7 +50,10 @@ def test_admin_creates_product_with_images(api, admin, seller, make_category):
     assert response.status_code == 201, response.json()
     body = response.json()
     assert body["slug"] == "wireless-mouse"
-    assert body["seller"] == {"id": seller.pk, "email": seller.email}
+    assert body["seller"]["id"] == seller.pk
+    assert body["seller"]["email"] == seller.email
+    assert body["seller"]["store_name"] == "seller.shop"
+    assert body["seller"]["store_slug"] == "sellershop"
     assert len(body["images"]) == 2
     assert len([i for i in body["images"] if i["is_primary"]]) == 1
     assert body["primary_image"]["image_url"].endswith("mouse-2.jpg")
@@ -82,7 +85,8 @@ def test_seller_creates_product_under_own_account(
 
     assert response.status_code == 201, response.json()
     body = response.json()
-    assert body["seller"] == {"id": seller.pk, "email": seller.email}
+    assert body["seller"]["id"] == seller.pk
+    assert body["seller"]["email"] == seller.email
     assert Product.objects.get(slug=body["slug"]).seller_id == seller.pk
 
 

@@ -1,15 +1,27 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { ProductForm } from "../components/ProductForm";
+import {
+  EmptyState,
+  ErrorPanel,
+  LoadingPanel,
+  Notice,
+  PageHeader,
+  StatusBadge,
+  formatMoney,
+  primaryButton,
+  productStatusTone,
+  smallButton,
+  smallDangerButton,
+  stockTone,
+} from "../components/ui";
 import { apiErrorMessage, catalogApi } from "../lib/api";
-import type { Product, ProductInput } from "../lib/types";
+import type { Product, ProductInput, ProductStatus } from "../lib/types";
 
-const statusStyles: Record<string, string> = {
-  active: "bg-green-100 text-green-700",
-  draft: "bg-amber-100 text-amber-700",
-  archived: "bg-slate-200 text-slate-700",
-};
+type Filter = "all" | ProductStatus;
+
+const filters: Filter[] = ["all", "active", "draft", "archived"];
 
 export default function ProductsPage() {
   const queryClient = useQueryClient();
@@ -33,9 +45,25 @@ export default function ProductsPage() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadingEdit, setLoadingEdit] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
 
   const categories = categoriesQuery.data ?? [];
   const brands = brandsQuery.data ?? [];
+  const rows = productsQuery.data?.results ?? [];
+
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return rows.filter((product) => {
+      if (filter !== "all" && product.status !== filter) return false;
+      if (!term) return true;
+      return (
+        product.name.toLowerCase().includes(term) ||
+        product.sku.toLowerCase().includes(term) ||
+        product.category.name.toLowerCase().includes(term)
+      );
+    });
+  }, [rows, search, filter]);
 
   function startCreate() {
     setEditing(null);
@@ -102,40 +130,49 @@ export default function ProductsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Products</h1>
-          <p className="mt-1 text-slate-600">
-            Create and manage the items your store sells.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={startCreate}
-          disabled={categories.length === 0}
-          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-60"
-        >
-          New product
-        </button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Catalog"
+        title="Products"
+        description="Create and manage the items your store sells. Changes appear on the storefront immediately."
+        actions={
+          <button
+            type="button"
+            onClick={startCreate}
+            disabled={categories.length === 0}
+            className={primaryButton}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="h-4 w-4"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            New product
+          </button>
+        }
+      />
 
       {categoriesQuery.isSuccess && categories.length === 0 && (
-        <p className="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <Notice tone="warning" title="Categories required">
           An admin must create at least one category before you can add
           products.
-        </p>
+        </Notice>
       )}
 
       {pageError && (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <Notice tone="error" title="Could not complete that action" onDismiss={() => setPageError(null)}>
           {pageError}
-        </p>
+        </Notice>
       )}
       {notice && (
-        <p className="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
-          {notice}
-        </p>
+        <Notice tone="success" title={notice} onDismiss={() => setNotice(null)}>
+          Your storefront catalog has been updated.
+        </Notice>
       )}
 
       {showForm && categories.length > 0 && (
@@ -151,89 +188,172 @@ export default function ProductsPage() {
         />
       )}
 
-      {productsQuery.isLoading && (
-        <p className="mt-8 text-sm text-slate-500">Loading products…</p>
-      )}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap gap-1.5">
+          {filters.map((value) => {
+            const count =
+              value === "all"
+                ? rows.length
+                : rows.filter((product) => product.status === value).length;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setFilter(value)}
+                className={
+                  "rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition " +
+                  (filter === value
+                    ? "bg-slate-900 text-white"
+                    : "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-slate-50")
+                }
+              >
+                {value} ({count})
+              </button>
+            );
+          })}
+        </div>
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search products, SKU or category"
+          className="w-full max-w-xs rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm transition placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10"
+        />
+      </div>
+
+      {productsQuery.isLoading && <LoadingPanel label="Loading products…" />}
 
       {productsQuery.isError && (
-        <p className="mt-8 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {apiErrorMessage(productsQuery.error)}
-        </p>
+        <ErrorPanel
+          message={apiErrorMessage(productsQuery.error)}
+          onRetry={() => void productsQuery.refetch()}
+        />
       )}
 
       {productsQuery.data && (
-        <div className="mt-8 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3">SKU</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Price</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {productsQuery.data.results.map((product) => (
-                <tr key={product.id}>
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-slate-900">
-                      {product.name}
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      /products/{product.slug}
-                      {product.is_featured && (
-                        <span className="ml-2 rounded bg-brand/10 px-1.5 py-0.5 text-[11px] font-medium text-brand">
-                          featured
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs">
-                    {product.sku}
-                  </td>
-                  <td className="px-4 py-3">{product.category.name}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {product.currency} {product.price}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        "rounded-full px-2.5 py-1 text-xs font-medium capitalize " +
-                        (statusStyles[product.status] ??
-                          "bg-slate-100 text-slate-700")
-                      }
-                    >
-                      {product.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          {visible.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">Product</th>
+                    <th className="px-5 py-3 font-semibold">Category</th>
+                    <th className="px-5 py-3 font-semibold">Price</th>
+                    <th className="px-5 py-3 font-semibold">Stock</th>
+                    <th className="px-5 py-3 font-semibold">Status</th>
+                    <th className="px-5 py-3 text-right font-semibold">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {visible.map((product) => (
+                    <tr key={product.id} className="transition hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          {product.primary_image ? (
+                            <img
+                              src={product.primary_image.image_url}
+                              alt=""
+                              className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
+                            />
+                          ) : (
+                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-[10px] font-bold uppercase text-slate-400">
+                              No img
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate font-semibold text-slate-900">
+                                {product.name}
+                              </span>
+                              {product.is_featured && (
+                                <StatusBadge tone="brand">Featured</StatusBadge>
+                              )}
+                            </div>
+                            <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                              {product.sku}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 text-slate-600">
+                        {product.category.name}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-slate-900">
+                        {formatMoney(product.price, product.currency)}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {product.stock_status ? (
+                          <div>
+                            <StatusBadge tone={stockTone[product.stock_status]}>
+                              {product.stock_status.replaceAll("_", " ")}
+                            </StatusBadge>
+                            <p className="mt-1 text-[11px] text-slate-400">
+                              {product.available_quantity ?? 0} available
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <StatusBadge tone={productStatusTone[product.status]}>
+                          {product.status}
+                        </StatusBadge>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(product)}
+                          disabled={loadingEdit === product.slug}
+                          className={smallButton}
+                        >
+                          {loadingEdit === product.slug ? "Loading…" : "Edit"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(product)}
+                          className={"ml-2 " + smallDangerButton}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="p-6">
+              <EmptyState
+                title={rows.length === 0 ? "No products yet" : "No matching products"}
+                description={
+                  rows.length === 0
+                    ? "Create your first listing to start selling on ShopSphere."
+                    : "Try a different search term or status filter."
+                }
+                action={
+                  rows.length === 0 ? (
+                    <button type="button" onClick={startCreate} className={primaryButton}>
+                      Create a product
+                    </button>
+                  ) : (
                     <button
                       type="button"
-                      onClick={() => startEdit(product)}
-                      disabled={loadingEdit === product.slug}
-                      className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                      onClick={() => {
+                        setSearch("");
+                        setFilter("all");
+                      }}
+                      className={primaryButton}
                     >
-                      {loadingEdit === product.slug ? "Loading…" : "Edit"}
+                      Clear filters
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(product)}
-                      className="ml-2 rounded-md border border-red-200 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {productsQuery.data.results.length === 0 && (
-            <p className="px-4 py-10 text-center text-sm text-slate-500">
-              No products yet. Create your first product to get started.
-            </p>
+                  )
+                }
+              />
+            </div>
           )}
         </div>
       )}

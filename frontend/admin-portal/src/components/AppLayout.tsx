@@ -1,19 +1,85 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { initials } from "./ui";
 
-function navClass({ isActive }: { isActive: boolean }) {
+type IconName = "dashboard" | "store" | "inventory" | "logout";
+
+function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    className,
+    "aria-hidden": true,
+  } as const;
+
+  if (name === "store") {
+    return (
+      <svg {...common}>
+        <path d="M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9Z" strokeLinejoin="round" />
+        <path d="M3 9l1.6-4.4A1 1 0 0 1 5.5 4h13a1 1 0 0 1 .9.6L21 9M9 20v-5h6v5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (name === "inventory") {
+    return (
+      <svg {...common}>
+        <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+        <circle cx="7" cy="7" r="1" fill="currentColor" stroke="none" />
+        <circle cx="7" cy="12" r="1" fill="currentColor" stroke="none" />
+        <circle cx="7" cy="17" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (name === "logout") {
+    return (
+      <svg {...common}>
+        <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 8l4 4-4 4M9 12h10" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
+const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: "/", label: "Dashboard", icon: "dashboard", end: true },
+  { to: "/sellers", label: "Sellers", icon: "store" },
+  { to: "/inventory", label: "Inventory", icon: "inventory" },
+];
+
+function desktopNav({ isActive }: { isActive: boolean }) {
   return [
-    "rounded-md px-3 py-1.5 font-medium",
+    "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+    isActive
+      ? "bg-brand text-white shadow-sm"
+      : "text-slate-400 hover:bg-white/5 hover:text-white",
+  ].join(" ");
+}
+
+function mobileNav({ isActive }: { isActive: boolean }) {
+  return [
+    "flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition",
     isActive
       ? "bg-brand text-white"
-      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+      : "text-slate-600 hover:bg-slate-100",
   ].join(" ");
 }
 
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const email = user?.email ?? "";
+  const name =
+    [user?.first_name, user?.last_name].filter(Boolean).join(" ") || email;
 
   async function handleLogout() {
     await logout();
@@ -21,41 +87,101 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-3">
-          <div className="mr-2">
-            <p className="text-sm font-semibold uppercase tracking-wide text-brand">
-              ShopSphere
+    <div className="min-h-screen bg-slate-50 lg:flex">
+      <aside className="hidden border-r border-slate-800 bg-slate-950 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col">
+        <div className="flex items-center gap-3 px-5 py-6">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-lg font-black text-white shadow-lg shadow-brand/30">
+            S
+          </span>
+          <div>
+            <p className="text-sm font-bold tracking-tight text-white">ShopSphere</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+              Admin console
             </p>
-            <p className="text-xs text-slate-500">Admin portal</p>
-          </div>
-          <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm">
-            <NavLink to="/" end className={navClass}>
-              Dashboard
-            </NavLink>
-            <NavLink to="/sellers" className={navClass}>
-              Sellers
-            </NavLink>
-            <NavLink to="/inventory" className={navClass}>
-              Inventory
-            </NavLink>
-          </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-slate-500 sm:inline">{user?.email}</span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Logout
-            </button>
           </div>
         </div>
-      </header>
-      <main>
-        <Outlet />
-      </main>
+
+        <nav className="flex-1 space-y-1 px-3 py-2">
+          <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-600">
+            Marketplace
+          </p>
+          {links.map((link) => (
+            <NavLink key={link.to} to={link.to} end={link.end} className={desktopNav}>
+              <Icon name={link.icon} />
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="border-t border-slate-800 p-3">
+          <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-800 text-xs font-bold text-slate-200">
+              {initials(name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-slate-200">
+                {name}
+              </p>
+              <p className="truncate text-[11px] text-slate-500">{email}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-white/5 hover:text-white"
+          >
+            <Icon name="logout" />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur lg:hidden">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-sm font-black text-white">
+                S
+              </span>
+              <div>
+                <p className="text-sm font-bold leading-tight text-slate-900">
+                  ShopSphere
+                </p>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                  Admin console
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
+                {initials(name)}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out"
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <Icon name="logout" className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          <nav className="flex gap-1 overflow-x-auto px-3 pb-3">
+            {links.map((link) => (
+              <NavLink key={link.to} to={link.to} end={link.end} className={mobileNav}>
+                <Icon name={link.icon} className="h-3.5 w-3.5" />
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+        </header>
+
+        <main className="p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-6xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

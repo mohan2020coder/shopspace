@@ -50,3 +50,98 @@ export interface PasswordResetConfirmInput {
   new_password: string;
   new_password_confirm: string;
 }
+
+export type ProductStatus = "draft" | "active" | "archived";
+
+export type StockStatus = "in_stock" | "low_stock" | "out_of_stock" | "backorder";
+
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  image_url: string;
+  parent: string | null;
+  is_active: boolean;
+  ordering: number;
+  children_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Brand {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  logo_url: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductImage {
+  id: number;
+  image_url: string;
+  alt_text: string;
+  is_primary: boolean;
+  ordering: number;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  slug: string;
+  sku: string;
+  price: string;
+  compare_at_price: string | null;
+  currency: string;
+  status: ProductStatus;
+  is_featured: boolean;
+  category: Pick<Category, "id" | "name" | "slug">;
+  brand: Pick<Brand, "id" | "name" | "slug"> | null;
+  seller_email: string;
+  primary_image: ProductImage | null;
+  stock_status: StockStatus;
+  available_quantity: number;
+  created_at: string;
+  short_description?: string;
+  description?: string;
+  images?: ProductImage[];
+  seller?: {
+    id: number;
+    email: string;
+    store_name?: string | null;
+    store_slug?: string | null;
+  };
+  updated_at?: string;
+}
+
+export interface SellerProfile {
+  id: number;
+  store_name: string;
+  slug: string;
+  tagline: string;
+  description: string;
+  logo_url: string;
+  support_email: string;
+  phone: string;
+  status: string;
+  approved_at: string | null;
+  products_count: number;
+  user: {
+    id: number;
+    email: string;
+    first_name: string;
+    last_name: string;
+  };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Paginated<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}

@@ -4,4 +4,23 @@
 
 :root {
   color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900;
+}
+
+::selection {
+  @apply bg-brand/20 text-slate-900;
+}
+
+:focus-visible {
+  @apply outline-none;
 }

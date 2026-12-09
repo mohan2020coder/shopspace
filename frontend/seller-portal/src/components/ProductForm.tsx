@@ -7,6 +7,13 @@ import type {
   ProductInput,
   ProductStatus,
 } from "../lib/types";
+import {
+  Notice,
+  inputClass,
+  labelText,
+  primaryButton,
+  secondaryButton,
+} from "./ui";
 
 interface ProductFormProps {
   initial: Product | null;
@@ -103,174 +110,235 @@ export function ProductForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-6 space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
-      <h2 className="text-lg font-semibold">
-        {initial ? "Edit product" : "New product"}
-      </h2>
-
-      {error && (
-        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700">Name</span>
-          <input
-            required
-            value={form.name}
-            onChange={(event) => update("name", event.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700">SKU</span>
-          <input
-            required
-            value={form.sku}
-            onChange={(event) => update("sku", event.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-brand focus:outline-none"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700">Category</span>
-          <select
-            required
-            value={form.category}
-            onChange={(event) => update("category", event.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-          >
-            {categories.map((category) => (
-              <option key={category.slug} value={category.slug}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700">Brand (optional)</span>
-          <select
-            value={form.brand}
-            onChange={(event) => update("brand", event.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-          >
-            <option value="">No brand</option>
-            {brands.map((brand) => (
-              <option key={brand.slug} value={brand.slug}>
-                {brand.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700">Price</span>
-          <input
-            required
-            inputMode="decimal"
-            value={form.price}
-            onChange={(event) => update("price", event.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700">
-            Compare-at price (optional)
-          </span>
-          <input
-            inputMode="decimal"
-            value={form.compare_at_price}
-            onChange={(event) =>
-              update("compare_at_price", event.target.value)
-            }
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700">Currency</span>
-          <input
-            value={form.currency}
-            maxLength={3}
-            onChange={(event) =>
-              update("currency", event.target.value.toUpperCase())
-            }
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase focus:border-brand focus:outline-none"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700">Status</span>
-          <select
-            value={form.status}
-            onChange={(event) =>
-              update("status", event.target.value as ProductStatus)
-            }
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-          >
-            <option value="draft">Draft</option>
-            <option value="active">Active</option>
-            <option value="archived">Archived</option>
-          </select>
-        </label>
-      </div>
-
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          checked={form.is_featured}
-          onChange={(event) => update("is_featured", event.target.checked)}
-          className="h-4 w-4 rounded border-slate-300"
-        />
-        Feature this product on the storefront
-      </label>
-
-      <label className="block text-sm">
-        <span className="font-medium text-slate-700">Short description</span>
-        <input
-          maxLength={300}
-          value={form.short_description}
-          onChange={(event) =>
-            update("short_description", event.target.value)
-          }
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-        />
-      </label>
-
-      <label className="block text-sm">
-        <span className="font-medium text-slate-700">Description</span>
-        <textarea
-          rows={5}
-          value={form.description}
-          onChange={(event) => update("description", event.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 focus:border-brand focus:outline-none"
-        />
-      </label>
-
-      <label className="block text-sm">
-        <span className="font-medium text-slate-700">Image URLs</span>
-        <textarea
-          rows={3}
-          value={form.images}
-          placeholder="One image URL per line. The first image is the primary one."
-          onChange={(event) => update("images", event.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-brand focus:outline-none"
-        />
-      </label>
-
-      <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-md bg-brand px-4 py-2 font-medium text-white hover:bg-brand-dark disabled:opacity-60"
-        >
-          {submitting ? "Saving…" : initial ? "Save product" : "Create product"}
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+        <div>
+          <h2 className="text-base font-bold tracking-tight text-slate-900">
+            {initial ? "Edit product" : "New product"}
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {initial
+              ? `Editing ${initial.name}`
+              : "Add a listing to your storefront catalog."}
+          </p>
+        </div>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+          aria-label="Close product form"
+          className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
         >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="h-4 w-4"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="space-y-7 p-6">
+        {error && (
+          <Notice tone="error" title="Could not save this product">
+            {error}
+          </Notice>
+        )}
+
+        <section>
+          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
+            Basics
+          </h3>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={labelText}>Name</span>
+              <input
+                required
+                value={form.name}
+                onChange={(event) => update("name", event.target.value)}
+                placeholder="Wireless noise-cancelling headphones"
+                className={inputClass}
+              />
+            </label>
+            <label className="block">
+              <span className={labelText}>SKU</span>
+              <input
+                required
+                value={form.sku}
+                onChange={(event) => update("sku", event.target.value)}
+                placeholder="ACME-HEADPHONES-01"
+                className={inputClass + " font-mono"}
+              />
+            </label>
+            <label className="block">
+              <span className={labelText}>Category</span>
+              <select
+                required
+                value={form.category}
+                onChange={(event) => update("category", event.target.value)}
+                className={inputClass}
+              >
+                {categories.map((category) => (
+                  <option key={category.slug} value={category.slug}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className={labelText}>Brand (optional)</span>
+              <select
+                value={form.brand}
+                onChange={(event) => update("brand", event.target.value)}
+                className={inputClass}
+              >
+                <option value="">No brand</option>
+                {brands.map((brand) => (
+                  <option key={brand.slug} value={brand.slug}>
+                    {brand.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
+            Pricing and visibility
+          </h3>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="block">
+              <span className={labelText}>Price</span>
+              <input
+                required
+                inputMode="decimal"
+                value={form.price}
+                onChange={(event) => update("price", event.target.value)}
+                placeholder="2499.00"
+                className={inputClass}
+              />
+            </label>
+            <label className="block">
+              <span className={labelText}>Compare-at (optional)</span>
+              <input
+                inputMode="decimal"
+                value={form.compare_at_price}
+                onChange={(event) =>
+                  update("compare_at_price", event.target.value)
+                }
+                placeholder="2999.00"
+                className={inputClass}
+              />
+            </label>
+            <label className="block">
+              <span className={labelText}>Currency</span>
+              <input
+                value={form.currency}
+                maxLength={3}
+                onChange={(event) =>
+                  update("currency", event.target.value.toUpperCase())
+                }
+                className={inputClass + " font-mono uppercase"}
+              />
+            </label>
+            <label className="block">
+              <span className={labelText}>Status</span>
+              <select
+                value={form.status}
+                onChange={(event) =>
+                  update("status", event.target.value as ProductStatus)
+                }
+                className={inputClass}
+              >
+                <option value="draft">Draft — not public</option>
+                <option value="active">Active — live on storefront</option>
+                <option value="archived">Archived — hidden</option>
+              </select>
+            </label>
+          </div>
+          <label className="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+            <input
+              type="checkbox"
+              checked={form.is_featured}
+              onChange={(event) => update("is_featured", event.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-brand"
+            />
+            <span>
+              <span className="block text-sm font-semibold text-slate-800">
+                Feature this product
+              </span>
+              <span className="block text-xs text-slate-500">
+                Featured products are eligible for the storefront home page.
+              </span>
+            </span>
+          </label>
+        </section>
+
+        <section>
+          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
+            Content
+          </h3>
+          <div className="mt-3 space-y-4">
+            <label className="block">
+              <span className={labelText}>Short description</span>
+              <input
+                maxLength={300}
+                value={form.short_description}
+                onChange={(event) =>
+                  update("short_description", event.target.value)
+                }
+                placeholder="A one-line summary shown on product cards."
+                className={inputClass}
+              />
+            </label>
+            <label className="block">
+              <span className={labelText}>Full description</span>
+              <textarea
+                rows={5}
+                value={form.description}
+                onChange={(event) => update("description", event.target.value)}
+                placeholder="Explain materials, dimensions, what is in the box, and anything else shoppers should know."
+                className={inputClass}
+              />
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
+            Images
+          </h3>
+          <label className="mt-3 block">
+            <span className={labelText}>Image URLs</span>
+            <textarea
+              rows={3}
+              value={form.images}
+              placeholder={"https://example.com/photo-1.jpg\nhttps://example.com/photo-2.jpg"}
+              onChange={(event) => update("images", event.target.value)}
+              className={inputClass + " font-mono text-xs"}
+            />
+            <span className="mt-1.5 block text-xs text-slate-500">
+              One URL per line. The first image becomes the primary image.
+            </span>
+          </label>
+        </section>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-slate-50/70 px-6 py-4">
+        <button type="button" onClick={onCancel} className={secondaryButton}>
           Cancel
+        </button>
+        <button type="submit" disabled={submitting} className={primaryButton}>
+          {submitting
+            ? "Saving…"
+            : initial
+              ? "Save product"
+              : "Create product"}
         </button>
       </div>
     </form>
