@@ -183,6 +183,11 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             attrs["seller"] = (
                 self.instance.seller if self.instance is not None else user
             )
+            # Featuring is curated by admins so the homepage stays fair/controlled.
+            if self.instance is None:
+                attrs["is_featured"] = False
+            else:
+                attrs.pop("is_featured", None)
         elif self.instance is None and not attrs.get("seller"):
             raise serializers.ValidationError({"seller": "Seller is required."})
 

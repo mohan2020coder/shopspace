@@ -1,10 +1,13 @@
 import { tokenStore } from "./token-store";
 import type {
+  AdminProduct,
   AuthSuccess,
   Inventory,
   InventoryAdjustment,
   InventoryUpdate,
   LoginInput,
+  Paginated,
+  ProductStatus,
   SellerProfile,
   SellerStatus,
   User,
@@ -160,6 +163,37 @@ export const sellersApi = {
     return apiRequest<SellerProfile>(`/api/sellers/${slug}/manage/`, {
       method: "PATCH",
       body: { status },
+    });
+  },
+};
+
+export interface ProductListParams {
+  q?: string;
+  featured?: boolean;
+  status?: ProductStatus;
+  page?: number;
+  page_size?: number;
+}
+
+export const productsApi = {
+  async list(params: ProductListParams = {}): Promise<Paginated<AdminProduct>> {
+    const search = new URLSearchParams();
+    if (params.q?.trim()) search.set("q", params.q.trim());
+    if (params.featured !== undefined) {
+      search.set("featured", String(params.featured));
+    }
+    if (params.status) search.set("status", params.status);
+    search.set("page", String(params.page ?? 1));
+    search.set("page_size", String(params.page_size ?? 20));
+    search.set("ordering", "name");
+    return apiRequest<Paginated<AdminProduct>>(
+      `/api/products/?${search.toString()}`,
+    );
+  },
+  async setFeatured(slug: string, isFeatured: boolean): Promise<AdminProduct> {
+    return apiRequest<AdminProduct>(`/api/products/${slug}/`, {
+      method: "PATCH",
+      body: { is_featured: isFeatured },
     });
   },
 };

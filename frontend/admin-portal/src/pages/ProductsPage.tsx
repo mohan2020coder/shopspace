@@ -1,0 +1,356 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+import {
+  EmptyState,
+  ErrorPanel,
+  LoadingPanel,
+  Notice,
+  PageHeader,
+  StatCard,
+  StatusBadge,
+  formatMoney,
+  inputClass,
+  productStatusTone,
+  secondaryButton,
+  smallButton,
+  stockLabel,
+  stockTone,
+} from "../components/ui";
+import { apiErrorMessage, productsApi } from "../lib/api";
+import type { AdminProduct, ProductStatus } from "../lib/types";
+
+type FeaturedFilter = "all" | "featured" | "standard";
+
+const featuredFilters: { value: FeaturedFilter; label: string }[] = [
+  { value: "all", label: "All products" },
+  { value: "featured", label: "Featured" },
+  { value: "standard", label: "Not featured" },
+];
+
+const statusOptions: { value: ProductStatus | "all"; label: string }[] = [
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "draft", label: "Draft" },
+  { value: "archived", label: "Archived" },
+];
+
+const PAGE_SIZE = 20;
+
+export default function ProductsPage() {
+  const queryClient = useQueryClient();
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [featured, setFeatured] = useState<FeaturedFilter>("all");
+  const [status, setStatus] = useState<ProductStatus | "all">("all");
+  const [page, setPage] = useState(1);
+  const [pendingSlug, setPendingSlug] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(searchInput.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, featured, status]);
+
+  const listQuery = useQuery({
+    queryKey: ["admin-products", { search, featured, status, page }],
+    queryFn: () =>
+      productsApi.list({
+        q: search,
+        featured: featured === "all" ? undefined : featured === "featured",
+        status: status === "all" ? undefined : status,
+        page,
+        page_size: PAGE_SIZE,
+      }),
+  });
+
+  const totalQuery = useQuery({
+    queryKey: ["admin-products-count"],
+    queryFn: () => productsApi.list({ page_size: 1 }),
+  });
+
+  const featuredQuery = useQuery({
+    queryKey: ["admin-products-featured-count"],
+    queryFn: () => productsApi.list({ featured: true, page_size: 1 }),
+  });
+
+  const products = listQuery.data?.results ?? [];
+  const count = listQuery.data?.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+
+  async function refresh() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-products-count"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-products-featured-count"] }),
+    ]);
+  }
+
+  async function toggleFeatured(product: AdminProduct) {
+    setPendingSlug(product.slug);
+    setError(null);
+    setNotice(null);
+    try {
+      await productsApi.setFeatured(product.slug, !product.is_featured);
+      await refresh();
+      setNotice(
+        product.is_featured
+          ? `${product.name} removed from featured products.`
+          : `${product.name} is now featured on the storefront.`,
+      );
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setPendingSlug(null);
+    }
+  }
+
+  const loading = listQuery.isLoading || totalQuery.isLoading || featuredQuery.isLoading;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Merchandising"
+        title="Catalog"
+        description="Curate the products that appear in the storefront featured section. Only admins can change featured status."
+        actions={
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={listQuery.isFetching}
+            className={secondaryButton}
+          >
+            {listQuery.isFetching ? "Refreshing..." : "Refresh"}
+          </button>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Total products"
+          value={loading ? "-" : (totalQuery.data?.count ?? 0)}
+          hint="Across every seller"
+        />
+        <StatCard
+          label="Featured"
+          value={loading ? "-" : (featuredQuery.data?.count ?? 0)}
+          hint="Shown on the storefront home page"
+          tone="amber"
+        />
+        <StatCard
+          label="Matching this view"
+          value={loading ? "-" : count}
+          hint="Current filters"
+          tone="sky"
+        />
+      </div>
+
+      {notice && (
+        <Notice tone="success" title={notice} onDismiss={() => setNotice(null)}>
+          Storefront merchandising has been updated.
+        </Notice>
+      )}
+      {error && (
+        <Notice tone="error" title="Could not update catalog" onDismiss={() => setError(null)}>
+          {error}
+        </Notice>
+      )}
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {featuredFilters.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              onClick={() => setFeatured(filter.value)}
+              className={
+                "rounded-full px-3 py-1.5 text-xs font-semibold transition " +
+                (featured === filter.value
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-50 text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-slate-100")
+              }
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+          <label className="block sm:w-48">
+            <span className="sr-only">Filter by product status</span>
+            <select
+              value={status}
+              onChange={(event) => setStatus(event.target.value as ProductStatus | "all")}
+              className={inputClass}
+            >
+              {statusOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block sm:w-72">
+            <span className="sr-only">Search products</span>
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Search product, SKU, or seller"
+              className={inputClass}
+            />
+          </label>
+        </div>
+      </div>
+
+      {listQuery.isError && (
+        <ErrorPanel
+          message={apiErrorMessage(listQuery.error)}
+          onRetry={() => void listQuery.refetch()}
+        />
+      )}
+
+      {listQuery.isLoading && <LoadingPanel label="Loading catalog..." />}
+
+      {listQuery.data && (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          {products.length > 0 ? (
+            <>
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-200 text-sm">
+                  <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3 font-semibold">Product</th>
+                      <th className="px-5 py-3 font-semibold">Seller</th>
+                      <th className="px-5 py-3 text-right font-semibold">Price</th>
+                      <th className="px-5 py-3 font-semibold">Status</th>
+                      <th className="px-5 py-3 font-semibold">Storefront</th>
+                      <th className="px-5 py-3 text-right font-semibold">Featured</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {products.map((product) => {
+                      const busy = pendingSlug === product.slug;
+                      return (
+                        <tr key={product.id} className="transition hover:bg-slate-50/70">
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              {product.primary_image ? (
+                                <img
+                                  src={product.primary_image.image_url}
+                                  alt={product.primary_image.alt_text || product.name}
+                                  className="h-11 w-11 rounded-xl object-cover ring-1 ring-slate-200"
+                                />
+                              ) : (
+                                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-xs font-bold text-slate-400">
+                                  {product.name.slice(0, 2).toUpperCase()}
+                                </span>
+                              )}
+                              <div className="min-w-0">
+                                <div className="font-semibold text-slate-900">{product.name}</div>
+                                <div className="mt-0.5 text-xs text-slate-500">
+                                  {product.sku} / {product.category.name}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5 text-xs text-slate-600">
+                            {product.seller_email}
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-semibold text-slate-900">
+                            {formatMoney(product.price, product.currency)}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <StatusBadge tone={productStatusTone[product.status]}>
+                              {product.status}
+                            </StatusBadge>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <StatusBadge tone={stockTone[product.stock_status]}>
+                              {stockLabel(product.stock_status)}
+                            </StatusBadge>
+                            {product.status !== "active" && (
+                              <p className="mt-1.5 max-w-[11rem] text-[11px] leading-4 text-amber-700">
+                                Hidden from the storefront until active.
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => void toggleFeatured(product)}
+                              disabled={busy}
+                              className={
+                                product.is_featured
+                                  ? "inline-flex items-center justify-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
+                                  : smallButton
+                              }
+                            >
+                              {busy
+                                ? "Saving..."
+                                : product.is_featured
+                                  ? "Remove feature"
+                                  : "Feature"}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3.5 text-xs text-slate-500">
+                <span>
+                  Page {page} of {totalPages} / {count} matching products
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    disabled={page <= 1 || listQuery.isFetching}
+                    className={smallButton}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                    disabled={page >= totalPages || listQuery.isFetching}
+                    className={smallButton}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="p-6">
+              <EmptyState
+                title="No products match this view"
+                description="Try a different search term, status, or featured filter."
+                action={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput("");
+                      setSearch("");
+                      setFeatured("all");
+                      setStatus("all");
+                    }}
+                    className={secondaryButton}
+                  >
+                    Clear filters
+                  </button>
+                }
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -138,7 +138,7 @@ export default function DashboardPage() {
             )}
           </div>
           <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500">
-            Admin tools available now: seller approvals and inventory oversight. Catalog and order tools arrive in later phases.
+            Admin tools available now: catalog curation, seller approvals, and inventory oversight. Order tools arrive in a later phase.
           </div>
         </section>
       </div>

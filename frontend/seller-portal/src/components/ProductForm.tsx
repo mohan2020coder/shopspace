@@ -37,7 +37,6 @@ interface FormState {
   short_description: string;
   description: string;
   images: string;
-  is_featured: boolean;
 }
 
 function initialState(
@@ -56,7 +55,6 @@ function initialState(
     short_description: product?.short_description ?? "",
     description: product?.description ?? "",
     images: product?.images?.map((image) => image.image_url).join("\n") ?? "",
-    is_featured: product?.is_featured ?? false,
   };
 }
 
@@ -103,7 +101,6 @@ export function ProductForm({
       short_description: form.short_description.trim(),
       description: form.description.trim(),
       images,
-      is_featured: form.is_featured,
     });
   }
 
@@ -261,22 +258,12 @@ export function ProductForm({
               </select>
             </label>
           </div>
-          <label className="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
-            <input
-              type="checkbox"
-              checked={form.is_featured}
-              onChange={(event) => update("is_featured", event.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-brand"
-            />
-            <span>
-              <span className="block text-sm font-semibold text-slate-800">
-                Feature this product
-              </span>
-              <span className="block text-xs text-slate-500">
-                Featured products are eligible for the storefront home page.
-              </span>
-            </span>
-          </label>
+          {initial?.is_featured && (
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              This product is currently featured on the storefront. Featuring is
+              managed by the ShopSphere admin team.
+            </div>
+          )}
         </section>
 
         <section>

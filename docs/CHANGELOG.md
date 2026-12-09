@@ -88,7 +88,7 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
   drafts; seller visibility now includes their own drafts on detail reads.
 - Seller portal: app layout/nav, dashboard with store status and product count,
   store profile editor, and full product CRUD (category/brand selects, image URLs,
-  draft/active/archived, featured toggle).
+  draft/active/archived).
 - Admin portal: sellers list with status filters and approve/suspend/reject actions.
 - Tests: 14 new (72 total) for onboarding, status side effects, store visibility,
   seller self-service and product ownership.
@@ -118,3 +118,10 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
 - Tests: 12 new (84 total) for auto-creation, statuses, permissions, ownership,
   reservations, adjustments, filters, untracked stock and backorders.
 - Demo stock: headphones product set to 30 units via a live smoke test.
+
+### Changed — Featured product curation
+- `is_featured` is now admin-managed. Sellers cannot feature their own products:
+  creates force the flag off and seller updates preserve the admin-set value.
+- Added an admin portal Catalog page with search, status/featured filters, pagination,
+  and feature/unfeature controls.
+- Added regression tests for seller denial and admin control of featured products.

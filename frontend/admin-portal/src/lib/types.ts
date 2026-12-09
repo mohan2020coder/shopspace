@@ -68,6 +68,34 @@ export interface InventoryAdjustment {
 
 export type SellerStatus = "pending" | "approved" | "suspended" | "rejected";
 
+export type ProductStatus = "draft" | "active" | "archived";
+
+export interface AdminProduct {
+  id: number;
+  name: string;
+  slug: string;
+  sku: string;
+  price: string;
+  compare_at_price: string | null;
+  currency: string;
+  status: ProductStatus;
+  is_featured: boolean;
+  category: { id: number; name: string; slug: string };
+  brand: { id: number; name: string; slug: string } | null;
+  seller_email: string;
+  primary_image: { image_url: string; alt_text: string } | null;
+  stock_status: StockStatus;
+  available_quantity: number;
+  created_at: string;
+}
+
+export interface Paginated<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
 export interface SellerProfile {
   id: number;
   store_name: string;

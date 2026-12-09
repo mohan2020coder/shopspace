@@ -157,7 +157,6 @@ export interface ProductInput {
   compare_at_price: string | null;
   currency: string;
   status: ProductStatus;
-  is_featured: boolean;
   images: {
     image_url: string;
     alt_text?: string;

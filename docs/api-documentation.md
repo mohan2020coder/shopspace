@@ -188,6 +188,11 @@ ignores any other seller id. Sellers attempting to modify another seller's produ
 receive `403` (active) or `404` (non-visible). Admins must provide `seller` when
 creating a product and may reassign it.
 
+`is_featured` is admin-curated. Products created by sellers are always stored with
+`is_featured=false`, and seller updates cannot change it. Admins can toggle the flag
+through `PATCH /api/products/{slug}/` or from the admin portal's Catalog page. The
+storefront home page shows up to eight active featured products.
+
 List items include `category`/`brand` summaries, `seller_email`,
 `primary_image`, `stock_status` and `available_quantity`; detail adds `images`,
 `seller`, `short_description`, `description` and timestamps.

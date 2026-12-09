@@ -91,6 +91,55 @@ def test_seller_creates_product_under_own_account(
 
 
 @pytest.mark.django_db
+def test_seller_cannot_set_featured_flag(api, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(seller)
+    payload = product_payload(
+        seller,
+        category,
+        name="Seller Featured",
+        sku="SF-001",
+        is_featured=True,
+    )
+
+    response = api.post(reverse(LIST), payload, format="json")
+
+    assert response.status_code == 201, response.json()
+    body = response.json()
+    assert body["is_featured"] is False
+    product = Product.objects.get(slug=body["slug"])
+    assert product.is_featured is False
+
+    patch = api.patch(
+        reverse(DETAIL, args=[product.slug]),
+        {"is_featured": True},
+        format="json",
+    )
+    assert patch.status_code == 200, patch.json()
+    product.refresh_from_db()
+    assert product.is_featured is False
+
+
+@pytest.mark.django_db
+def test_admin_can_feature_product(api, admin, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(admin)
+    created = api.post(
+        reverse(LIST), product_payload(seller, category), format="json"
+    )
+    assert created.status_code == 201, created.json()
+
+    response = api.patch(
+        reverse(DETAIL, args=[created.json()["slug"]]),
+        {"is_featured": True},
+        format="json",
+    )
+
+    assert response.status_code == 200, response.json()
+    assert response.json()["is_featured"] is True
+
+
+@pytest.mark.django_db
 def test_suspended_seller_cannot_create_product(api, seller, make_category):
     category = make_category(name="Mice", slug="mice")
     profile = seller.seller_profile
