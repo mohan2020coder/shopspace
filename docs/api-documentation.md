@@ -228,8 +228,74 @@ units), and `reserved_quantity` is changed only by services, not the API.
 
 Responses include the product summary (`name`, `slug`, `sku`, `seller_email`,
 `category`), stock counters, flags, `stock_status` and timestamps. The API never
-accepts `reserved_quantity`; reservation/release are service calls used later by
-cart and order flows.
+accepts `reserved_quantity`; reservation/release are service calls used by the
+cart, and later by order flows.
+
+## Cart
+
+All cart endpoints require an authenticated user. Each user has one open cart.
+Adding a product reserves stock immediately through the inventory service; quantity
+changes reserve/release only the difference, and removing/clearing releases the
+units still held by those lines. Inactive products cannot be added. Cart line
+quantities are limited to `1..99`, and a product can appear only once per cart.
+
+- `GET /api/cart/` — returns the caller's cart, creating an empty one if needed.
+- `DELETE /api/cart/` — removes every line and releases all held stock. `204`.
+- `POST /api/cart/items/` — add a product (or increase an existing line):
+```json
+{ "product": "acme-wireless-headphones", "quantity": 2 }
+```
+- `PATCH /api/cart/items/{item_id}/` — set the absolute quantity:
+```json
+{ "quantity": 3 }
+```
+- `DELETE /api/cart/items/{item_id}/` — remove one line and release its reservation.
+
+All cart mutations return the full cart (`201` for add, `200` otherwise):
+
+```json
+{
+  "id": 1,
+  "items": [
+    {
+      "id": 4,
+      "product": { "id": 3, "name": "Acme Wireless Headphones", "slug": "acme-wireless-headphones" },
+      "quantity": 2,
+      "line_total": "4998.00",
+      "created_at": "2026-12-09T07:50:00Z",
+      "updated_at": "2026-12-09T07:50:00Z"
+    }
+  ],
+  "item_count": 2,
+  "distinct_item_count": 1,
+  "totals": [{ "currency": "INR", "subtotal": "4998.00" }]
+}
+```
+
+`items[].product` uses the product list summary (including `stock_status` and
+`available_quantity`). `item_count` is the sum of quantities;
+`distinct_item_count` is the number of lines. `totals` has one entry per currency
+present in the cart. Insufficient stock returns `400` with a `quantity` field and
+does not change the cart.
+
+## Wishlist
+
+Wishlist endpoints require authentication and are scoped to the caller. A product
+can be saved once; adding an already-saved product is idempotent.
+
+- `GET /api/wishlist/` — saved products, newest first:
+```json
+[
+  {
+    "id": 2,
+    "product": { "id": 3, "name": "Acme Wireless Headphones", "slug": "acme-wireless-headphones" },
+    "created_at": "2026-12-09T07:50:00Z"
+  }
+]
+```
+- `POST /api/wishlist/` — body `{ "product": "<product slug>" }`. Returns `201` when
+  newly saved, `200` when it already existed. Inactive products return `400`.
+- `DELETE /api/wishlist/{product_slug}/` — remove one saved product. `204`.
 
 ## Conventions
 

@@ -33,8 +33,8 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phases 0–3 complete. Phase 4 (inventory management) is implemented and awaiting
-review.
+Phases 0–5 are complete. Phase 6 (shopping cart and wishlist) is implemented and
+awaiting review.
 
 ### Test accounts (development only)
 
@@ -65,6 +65,28 @@ in development; manage data in the Django admin at http://localhost:8000/admin/.
 - Approved sellers publish products with `POST /api/products/` (the seller is taken
   from the JWT); `GET /api/products/?mine=true` lists their own items including drafts.
 
+### Customer storefront (Phase 5)
+
+- Storefront: http://localhost:3000. Browse the home page, product listing with
+  filters/search/ordering, product details, seller directory and store pages.
+- All catalog content comes from the public API; images are real product/seller URLs.
+- Storefront auth pages support signing in, registration, account edits, email
+  verification and password reset.
+
+### Shopping cart and wishlist (Phase 6)
+
+- Sign in as `customer@shopsphere.test` / `Password123!`, then use **Add to cart**
+  or the heart button on any product card or product detail page.
+- Cart: http://localhost:3000/cart. Change quantities, remove lines, clear the cart
+  and see per-currency subtotals. Items reserve stock while they are in the cart.
+- Wishlist: http://localhost:3000/wishlist. Saved products can be moved to the cart
+  or removed.
+- API (auth required): `GET/DELETE /api/cart/`, `POST /api/cart/items/`,
+  `PATCH/DELETE /api/cart/items/{item_id}/`,
+  `GET/POST /api/wishlist/`, `DELETE /api/wishlist/{product_slug}/`.
+- Checkout is intentionally not part of this phase; order creation and price
+  snapshots arrive in Phase 8.
+
 ### Inventory management (Phase 4)
 
 - Seller portal inventory page (http://localhost:5173/inventory): stock settings,
@@ -74,5 +96,5 @@ in development; manage data in the Django admin at http://localhost:8000/admin/.
 - API: `GET /api/inventory/`, `GET/PATCH /api/inventory/{product_slug}/`,
   `POST /api/inventory/{product_slug}/adjust/`. Stock rows are auto-created with
   products (0 units); product responses include `stock_status` and
-  `available_quantity`. Reservations are service-driven and arrive with the cart and
-  checkout phases.
+  `available_quantity`. Cart items now hold reservations through the inventory
+  services; checkout will convert them into order reservations.

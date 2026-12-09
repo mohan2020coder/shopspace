@@ -27,11 +27,17 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
+  function nextPath(): string {
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) return next;
+    return "/account";
+  }
+
   async function onSubmit(values: FormValues) {
     setServerError(null);
     try {
       await login(values.email, values.password);
-      router.push("/account");
+      router.push(nextPath());
     } catch (error) {
       setServerError(apiErrorMessage(error, "Invalid email or password."));
     }

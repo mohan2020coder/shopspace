@@ -199,6 +199,56 @@ Key rules:
   threshold comparison); they are not stored, so they cannot drift from the counters.
 - Index on `(product_id, created_at DESC)` supports recent-movement views.
 
+## Phase 6 tables
+
+One open cart per user, one line per product, and a per-user product wishlist.
+
+```mermaid
+erDiagram
+    CART {
+        bigint id PK
+        bigint user_id FK,UK
+        datetime created_at
+        datetime updated_at
+    }
+    CART_ITEM {
+        bigint id PK
+        bigint cart_id FK
+        bigint product_id FK
+        int quantity
+        int reserved_quantity
+        datetime created_at
+        datetime updated_at
+    }
+    WISHLIST_ITEM {
+        bigint id PK
+        bigint user_id FK
+        bigint product_id FK
+        datetime created_at
+    }
+    USER ||--|| CART : "owns"
+    CART ||--o{ CART_ITEM : "contains"
+    PRODUCT ||--o{ CART_ITEM : "added as"
+    USER ||--o{ WISHLIST_ITEM : "saves"
+    PRODUCT ||--o{ WISHLIST_ITEM : "saved as"
+```
+
+Key rules:
+
+- `cart.user_id` is unique one-to-one; deleting the user cascades their cart and
+  lines. `cart_item` has a unique `(cart_id, product_id)` constraint and
+  `CHECK quantity >= 1`; the API caps quantity at 99.
+- `cart_item.reserved_quantity` records how many of that line's units are held in
+  inventory. It must not exceed `quantity`, which is enforced with a check
+  constraint. Inventory rows themselves also constrain reservations.
+- Cart lines cascade with the cart and product. Reservations are explicitly released
+  by services before deleting a line; product/cart deletion is not the normal path.
+- `wishlist_item` has a unique `(user_id, product_id)` constraint and an index on
+  `(user_id, created_at DESC)`. Deleting either side removes the saved row.
+- There is no price snapshot yet: cart responses calculate line totals from the
+  current product price. Checkout/order tables add immutable price and product-name
+  snapshots in Phase 8.
+
 Product/variant/listing, orders/order-items with price snapshots,
 payments/payment-transactions, refunds, commissions and settlements are designed
 in the phases that introduce them. See `docs/architecture.md` and each phase note.

@@ -46,13 +46,14 @@ Rules:
 `orders`, `payments`, `shipping`, `returns`, `reviews`, `marketplace`,
 `notifications`, `reporting`.
 
-`common`, `accounts`, `categories`, `brands`, `catalog`, `sellers` and `inventory`
-exist so far.
+`common`, `accounts`, `categories`, `brands`, `catalog`, `sellers`, `inventory`,
+`cart` and `wishlist` exist so far.
 
 - `accounts` (Phase 1): email login, roles, profiles, JWT and email/password flows.
 - `categories` / `brands` / `catalog` (Phase 2): taxonomy and product data.
 - `sellers` (Phase 3): store profiles, applications and approval status.
 - `inventory` (Phase 4): per-product stock, reservations and movement history.
+- `cart` / `wishlist` (Phase 6): per-user carts and saved products.
 
 Other apps are added in their own phases.
 
@@ -111,12 +112,36 @@ Product ──1:1──► Inventory ──1:N──► StockMovement
   writes a `StockMovement` row. The ledger is append-only: audit and future
   reconciliation read it, nothing updates or deletes movements.
 - **Reserved** stock is server-managed. Admins/sellers can set on-hand stock and
-  adjustments; `reserve_stock` / `release_stock` are service calls that cart and
-  order phases will use. There is no endpoint that accepts `reserved_quantity`.
+  adjustments; `reserve_stock` / `release_stock` are service calls used by carts
+  and later by order flows. There is no endpoint that accepts `reserved_quantity`.
 - Status is derived, not stored: untracked products read `in_stock`; tracked rows
   compute low/out/backorder from availability, threshold and the backorder flag.
 - Sellers only see and edit stock for their own products. Product responses embed
   `stock_status` and `available_quantity` so listings can show availability.
+
+## Cart and wishlist (Phase 6)
+
+```
+User ──1:1──► Cart ──1:N──► CartItem ──N:1──► Product
+  │                              │
+  │                              └── reserved_quantity (units held by this line)
+  └──1:N──► WishlistItem ──N:1──► Product
+```
+
+- Carts are authenticated-user-only for now; guest carts can be layered on later
+  without changing the inventory contract.
+- `CartItem.quantity` is what the customer requested; `reserved_quantity` records
+  how many units this line actually holds in `Inventory.reserved_quantity`.
+  Keeping both lets tracking/backorder settings change without releasing another
+  user's stock.
+- Add/increase reserves the delta through `apps.inventory.services`; decrease/remove
+  releases only the held units. Writes lock the cart row first, then the line, so
+  concurrent changes for one user serialize and overselling is prevented by the
+  inventory row lock.
+- Views are thin: cart/wishlist serializers handle shape, services handle all
+  mutations, and selectors preload product/inventory/image data.
+- Checkout will convert cart reservations into order reservations in Phase 8; until
+  then reservations persist until the line is removed or the cart is cleared.
 
 ## Catalog request flow (Phase 2/3)
 

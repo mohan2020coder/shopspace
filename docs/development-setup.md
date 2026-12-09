@@ -102,10 +102,36 @@ Frontends read `.env.local` (Next) / `.env.development` (Vite).
   `POST /api/inventory/{product_slug}/adjust/`. Inventory rows are created
   automatically with products and start at 0 units (`out_of_stock`).
 - Demo stock: the headphones product was set to 30 units in development. Reservations
-  are service-driven (`reserve_stock` / `release_stock`) and will be used by the cart
-  and order phases; no endpoint accepts `reserved_quantity`.
+  are service-driven (`reserve_stock` / `release_stock`), now used by cart items and
+  later by orders; no endpoint accepts `reserved_quantity`.
 - Useful admin filters: `?low_stock=true`, `?out_of_stock=true`, `?backorder=true`,
   `?q=acme`, `?seller=<user id>`.
+
+## Customer storefront (Phase 5)
+
+- Browse http://localhost:3000: home, products with filters/search/ordering,
+  product detail, seller directory and store pages.
+- Server components call the API through `API_INTERNAL_URL` (`http://backend:8000`
+  in Compose); browser calls use `NEXT_PUBLIC_API_BASE_URL`
+  (`http://localhost:8000`).
+- Storefront auth pages support login, registration, account updates, email
+  verification and password reset.
+
+## Cart and wishlist (Phase 6)
+
+- Sign in to the storefront, then add products from cards or the product detail page.
+- Cart: http://localhost:3000/cart. Quantity changes, removals and clearing release
+  the corresponding inventory reservations. The cart shows per-currency subtotals
+  but deliberately has no checkout button until Phase 8.
+- Wishlist: http://localhost:3000/wishlist. Adds are idempotent and scoped to the
+  signed-in user.
+- API (auth required): `GET/DELETE /api/cart/`, `POST /api/cart/items/`,
+  `PATCH/DELETE /api/cart/items/{item_id}/`, `GET/POST /api/wishlist/`,
+  `DELETE /api/wishlist/{product_slug}/`.
+- Test account: `customer@shopsphere.test` / `Password123!`.
+- Quick API check: log in, `POST /api/cart/items/` with
+  `{ "product": "<slug>", "quantity": 2 }`, then `GET /api/inventory/<slug>/` as
+  the seller/admin to see `reserved_quantity` increase.
 
 ## Optional MinIO (media, later phases)
 

@@ -1,11 +1,13 @@
 import { tokenStore } from "./token-store";
 import type {
   AuthSuccess,
+  Cart,
   LoginInput,
   PasswordResetConfirmInput,
   RegisterInput,
   UpdateProfileInput,
   User,
+  WishlistItem,
 } from "./types";
 
 export const API_BASE_URL =
@@ -178,6 +180,50 @@ export const authApi = {
       "/api/auth/password-reset/confirm/",
       { method: "POST", body: input },
       { auth: false },
+    );
+  },
+};
+
+export const cartApi = {
+  async get(): Promise<Cart> {
+    return apiRequest<Cart>("/api/cart/");
+  },
+  async add(product: string, quantity = 1): Promise<Cart> {
+    return apiRequest<Cart>("/api/cart/items/", {
+      method: "POST",
+      body: { product, quantity },
+    });
+  },
+  async update(itemId: number, quantity: number): Promise<Cart> {
+    return apiRequest<Cart>(`/api/cart/items/${itemId}/`, {
+      method: "PATCH",
+      body: { quantity },
+    });
+  },
+  async remove(itemId: number): Promise<Cart> {
+    return apiRequest<Cart>(`/api/cart/items/${itemId}/`, {
+      method: "DELETE",
+    });
+  },
+  async clear(): Promise<void> {
+    return apiRequest<void>("/api/cart/", { method: "DELETE" });
+  },
+};
+
+export const wishlistApi = {
+  async list(): Promise<WishlistItem[]> {
+    return apiRequest<WishlistItem[]>("/api/wishlist/");
+  },
+  async add(product: string): Promise<WishlistItem> {
+    return apiRequest<WishlistItem>("/api/wishlist/", {
+      method: "POST",
+      body: { product },
+    });
+  },
+  async remove(product: string): Promise<void> {
+    return apiRequest<void>(
+      `/api/wishlist/${encodeURIComponent(product)}/`,
+      { method: "DELETE" },
     );
   },
 };

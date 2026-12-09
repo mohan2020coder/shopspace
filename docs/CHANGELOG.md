@@ -119,6 +119,36 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
   reservations, adjustments, filters, untracked stock and backorders.
 - Demo stock: headphones product set to 30 units via a live smoke test.
 
+### Added — Phase 5: Customer Storefront
+- Server-side catalog fetchers using `API_INTERNAL_URL`, with browser API calls
+  using `NEXT_PUBLIC_API_BASE_URL`.
+- Home page with hero, featured products (up to 8), category shortcuts, latest
+  products, seller spotlight, value props and newsletter section.
+- Product listing with pagination, search, category/brand/price/featured filters
+  and ordering; product detail with gallery, discount pricing, availability,
+  seller/store links, description and related products.
+- Seller directory and store detail pages backed by the public seller API.
+- Shared storefront layout/header/footer, product cards, stock badges, money and
+  seller formatting, plus loading, error and not-found states.
+- Storefront lint and production build pass; public pages smoke-tested live.
+
+### Added — Phase 6: Shopping Cart and Wishlist
+- New `cart` app: one cart per user, one line per product, quantity capped at 99,
+  and transactional services with cart/line row locks.
+- Cart lines reserve inventory through `reserve_stock`; quantity decreases,
+  removals and cart clears release only the units that line still holds. Inactive
+  products cannot be added, and available stock limits prevent overselling.
+- Cart API (`GET/DELETE /api/cart/`, `POST /api/cart/items/`,
+  `PATCH/DELETE /api/cart/items/{id}/`) returning the full cart after mutations.
+- New `wishlist` app with per-user, idempotent saved products and list/add/remove
+  endpoints by product slug.
+- Storefront commerce provider loads cart/wishlist after sign-in and resets on
+  logout; header count badges, product-card/detail add-to-cart and wishlist actions.
+- New `/cart` and `/wishlist` pages with signed-out states, quantity controls,
+  removal/clearing, stock badges and totals; login supports a safe `?next=` target.
+- Backend tests: 15 new (101 total); storefront lint and production build pass;
+  authenticated cart/wishlist flows smoke-tested live.
+
 ### Changed — Featured product curation
 - `is_featured` is now admin-managed. Sellers cannot feature their own products:
   creates force the flag off and seller updates preserve the admin-set value.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/lib/auth-context";
+import { useCommerce } from "@/lib/commerce-context";
 import { initials } from "@/lib/format";
 
 const navItems = [
@@ -14,8 +15,11 @@ const navItems = [
 
 export function SiteHeader() {
   const { user, loading, logout } = useAuth();
+  const { cart, wishlist } = useCommerce();
   const router = useRouter();
   const pathname = usePathname();
+  const cartCount = cart?.item_count ?? 0;
+  const wishlistCount = wishlist.length;
 
   async function handleLogout() {
     await logout();
@@ -83,7 +87,52 @@ export function SiteHeader() {
           </div>
         </form>
 
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+        <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
+          <Link
+            href="/wishlist"
+            aria-label={`Wishlist${wishlistCount ? `, ${wishlistCount} items` : ""}`}
+            className="relative grid h-9 w-9 place-items-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-5 w-5"
+              aria-hidden="true"
+            >
+              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8Z" />
+            </svg>
+            {wishlistCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                {wishlistCount > 99 ? "99+" : wishlistCount}
+              </span>
+            )}
+          </Link>
+          <Link
+            href="/cart"
+            aria-label={`Cart${cartCount ? `, ${cartCount} items` : ""}`}
+            className="relative grid h-9 w-9 place-items-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-5 w-5"
+              aria-hidden="true"
+            >
+              <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" />
+              <circle cx="10" cy="20" r="1.4" />
+              <circle cx="18" cy="20" r="1.4" />
+            </svg>
+            {cartCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
+          </Link>
+          <span className="mx-0.5 hidden h-6 w-px bg-slate-200 sm:block" />
           {loading ? (
             <span className="h-9 w-24 animate-pulse rounded-lg bg-slate-100" />
           ) : user ? (

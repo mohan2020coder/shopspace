@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ProductActions } from "@/components/product-actions";
 import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
 import { StockBadge } from "@/components/stock-badge";
@@ -138,6 +139,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <StockBadge status={product.stock_status} />
             <span className="text-sm text-slate-500">{availabilityNote}</span>
           </div>
+
+          <ProductActions product={product} />
 
           <div className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-3">

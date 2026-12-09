@@ -1,14 +1,80 @@
-import Link from "next/link";
+"use client";
 
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+import { apiErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { useCommerce } from "@/lib/commerce-context";
 import type { Product } from "@/lib/types";
 import { discountPercent, formatMoney, initials } from "@/lib/format";
 import { StockBadge } from "./stock-badge";
 
 export function ProductCard({ product }: { product: Product }) {
+  const { user } = useAuth();
+  const { addToCart, isWishlisted, toggleWishlist } = useCommerce();
+  const router = useRouter();
+  const [pending, setPending] = useState<"cart" | "wishlist" | null>(null);
+  const [notice, setNotice] = useState<{
+    text: string;
+    error?: boolean;
+  } | null>(null);
+
   const discount = discountPercent(product.price, product.compare_at_price);
   const image = product.primary_image?.image_url;
   const imageAlt =
     product.primary_image?.alt_text || `${product.name} product image`;
+  const saved = isWishlisted(product.slug);
+  const soldOut = product.stock_status === "out_of_stock";
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  async function handleAdd() {
+    setNotice(null);
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/products/${product.slug}`)}`);
+      return;
+    }
+    setPending("cart");
+    try {
+      await addToCart(product.slug);
+      setNotice({ text: "Added to cart" });
+    } catch (error) {
+      setNotice({
+        text: apiErrorMessage(error, "Could not add this item."),
+        error: true,
+      });
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function handleWishlist() {
+    setNotice(null);
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/products/${product.slug}`)}`);
+      return;
+    }
+    setPending("wishlist");
+    try {
+      const nowSaved = await toggleWishlist(product);
+      setNotice({
+        text: nowSaved ? "Saved to wishlist" : "Removed from wishlist",
+      });
+    } catch (error) {
+      setNotice({
+        text: apiErrorMessage(error, "Could not update your wishlist."),
+        error: true,
+      });
+    } finally {
+      setPending(null);
+    }
+  }
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg">
@@ -64,11 +130,59 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <StockBadge status={product.stock_status} />
-          <span className="truncate text-[11px] text-slate-400">
-            {product.seller_email}
-          </span>
+        <div className="mt-auto pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <StockBadge status={product.stock_status} />
+            <span className="truncate text-[11px] text-slate-400">
+              {product.seller_email}
+            </span>
+          </div>
+
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAdd}
+              disabled={soldOut || pending !== null}
+              className="flex-1 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+            >
+              {pending === "cart" ? "Adding…" : soldOut ? "Out of stock" : "Add to cart"}
+            </button>
+            <button
+              type="button"
+              onClick={handleWishlist}
+              disabled={pending !== null}
+              aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+              aria-pressed={saved}
+              className={
+                "grid h-9 w-9 shrink-0 place-items-center rounded-xl border transition disabled:opacity-50 " +
+                (saved
+                  ? "border-rose-200 bg-rose-50 text-rose-600"
+                  : "border-slate-200 text-slate-500 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900")
+              }
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill={saved ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-4 w-4"
+                aria-hidden="true"
+              >
+                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8Z" />
+              </svg>
+            </button>
+          </div>
+
+          {notice && (
+            <p
+              className={
+                "mt-2 text-[11px] font-medium " +
+                (notice.error ? "text-rose-600" : "text-emerald-600")
+              }
+            >
+              {notice.text}
+            </p>
+          )}
         </div>
       </div>
     </article>

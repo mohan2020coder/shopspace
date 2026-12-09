@@ -117,6 +117,36 @@ export interface Product {
   updated_at?: string;
 }
 
+export interface CartLine {
+  id: number;
+  product: Product;
+  quantity: number;
+  line_total: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CartTotal {
+  currency: string;
+  subtotal: string;
+}
+
+export interface Cart {
+  id: number;
+  items: CartLine[];
+  item_count: number;
+  distinct_item_count: number;
+  totals: CartTotal[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WishlistItem {
+  id: number;
+  product: Product;
+  created_at: string;
+}
+
 export interface SellerProfile {
   id: number;
   store_name: string;

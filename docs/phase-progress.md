@@ -8,9 +8,9 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 1 | Authentication and Authorization | ✅ |
 | 2 | Category, Brand and Product Management | ✅ |
 | 3 | Seller Management | ✅ |
-| 4 | Inventory Management | 🟡 (awaiting review) |
-| 5 | Customer Storefront | ⬜ |
-| 6 | Shopping Cart and Wishlist | ⬜ |
+| 4 | Inventory Management | ✅ |
+| 5 | Customer Storefront | ✅ |
+| 6 | Shopping Cart and Wishlist | 🟡 (awaiting review) |
 | 7 | Promotions and Discounts | ⬜ |
 | 8 | Checkout and Order Management | ⬜ |
 | 9 | Payment Gateway | ⬜ |
@@ -131,7 +131,52 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
       permissions/ownership, reservations, adjustments, filters and backorders
 - [x] Live smoke test: admin patched/added stock via the API; seller saw only their
       inventory; customer received `403`; both portals typecheck and build
-- [ ] Reviewed and approved by owner → then Phase 5
+- [x] Reviewed and approved by owner → Phase 5 unblocked
+
+## Phase 5 checklist
+
+- [x] Storefront server API helpers use `API_INTERNAL_URL`; browser API calls use
+      `NEXT_PUBLIC_API_BASE_URL`
+- [x] Home page: hero, featured products (up to 8), category shortcuts, latest
+      products, seller spotlight, value props, newsletter shell
+- [x] Product listing: pagination, search, category/brand filters, price range,
+      featured filter and ordering; responsive filter controls
+- [x] Product detail: image gallery, pricing/discount, availability note, seller
+      card/store link, metadata, description and related products
+- [x] Seller directory and store detail pages built from real API data
+- [x] Shared storefront header/footer, product cards, stock badges, money formatting,
+      empty/error/loading/not-found states
+- [x] Real images and product data only; no fabricated ratings or purchase counts
+- [x] `next lint` clean; production `next build` passes
+- [x] Live smoke: `/`, `/products`, filtered products, a product detail, `/sellers`
+      and a store detail all return `200`
+
+## Phase 6 checklist
+
+- [x] New `cart` and `wishlist` apps registered and migrated
+- [x] One cart per authenticated user; unique line per product; quantity capped at 99
+- [x] Cart mutations are transactional and use row locks to serialize per-user changes
+- [x] Adding or increasing a line reserves the delta through inventory services;
+      reducing/removing releases only the units that line still holds
+- [x] Clear-cart and remove release every held reservation; inactive products cannot
+      be added
+- [x] Cart API: `GET/DELETE /api/cart/`, `POST /api/cart/items/`,
+      `PATCH/DELETE /api/cart/items/{item_id}/`; mutations return the full cart
+- [x] Wishlist API: `GET/POST /api/wishlist/`,
+      `DELETE /api/wishlist/{product_slug}/`; per-user and idempotent adds
+- [x] Backend tests: 15 new (101 total) covering auth, stock reservation/release,
+      oversell prevention, ownership, active-product checks and wishlist privacy
+- [x] Storefront commerce provider: cart/wishlist loading, mutations, counts and
+      products marked as saved; resets automatically on logout
+- [x] Header cart/wishlist icons with live counts; product cards and detail actions
+- [x] `/cart` page: quantity controls, remove/clear, per-line totals, stock badges,
+      multi-currency subtotal lines, empty and signed-out states
+- [x] `/wishlist` page: saved products, add-to-cart/remove actions, signed-out state
+- [x] Login honours a safe `?next=/path` return target after signing in
+- [x] `next lint` clean; production `next build` passes
+- [x] Live smoke: authenticated cart add/clear, wishlist add/list/remove, and both
+      new storefront pages return `200`
+- [ ] Reviewed and approved by owner → Phase 7 unblocked
 
 ## Known issues / notes
 
@@ -149,14 +194,17 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - Sellers keep the `seller` role while suspended so they can still sign in, but
   `IsApprovedSeller` blocks all product writes until reinstated.
 - The seller portal is seller-only now; admins use the admin portal.
-- Storefront catalog pages (`/products`, product detail) and admin catalog CRUD are
-  still deferred; Phase 3 focused on seller management and the seller portal.
 - Demo data: `shopsphere-seller` is approved and owns the headphones product;
   `demo-customer-store` is a pending application for trying the admin approval flow.
 - Inventory is created automatically with 0 units, so new products start
   `out_of_stock`. The demo headphones product currently has 30 units on hand.
-- Only the product API exposes stock right now; the storefront still has no catalog
-  or stock UI (deferred until the storefront phase).
+- Storefront auth/account pages are functional but still use the simpler Phase 1
+  form styling; a visual polish pass can follow later.
 - `StockMovement` is an append-only audit ledger. Reserved stock changes through
-  services (`reserve_stock` / `release_stock`) and will be driven by cart/orders in
-  later phases; there is no public endpoint to set reservations directly.
+  services (`reserve_stock` / `release_stock`); cart flows now drive reservations,
+  and there is still no public endpoint to set reservations directly.
+- Carts and wishlists require a signed-in user; guest carts are not implemented.
+  Checkout, price snapshots and order creation arrive in Phase 8, so the cart page
+  intentionally has no checkout button yet.
+- Cart lines hold inventory reservations until removed, cleared, or converted by a
+  future checkout flow. A reservation-expiry job is deferred to background jobs.
