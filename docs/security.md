@@ -85,6 +85,22 @@
 - Deleting a user keeps stock history (`created_by` is `SET_NULL`); deleting a
   product removes its inventory and movements.
 
+## Phase 7 — Promotions and coupons
+
+- Promotion and coupon CRUD is admin-only (`IsAdminRole`); sellers and customers
+  cannot create, change or disable discounts. Django admin uses the same models.
+- Automatic promotions are resolved server-side; clients cannot submit a discount
+  amount or select a promotion. Coupon codes are normalized and validated against
+  active state, dates, currency, minimum order and maximum discount on the server.
+- Promotion values are bounded (`> 0`, percentage `<= 100`) at the serializer and
+  database layers, and scoped promotions must match exactly one target. Coupon
+  minimum orders are non-negative and maximum discounts must be positive.
+- Promotions do not stack; the best single promotion wins. Coupons apply once to
+  the post-promotion subtotal and only to single-currency carts, which prevents
+  ambiguous or inflated discounts.
+- Pricing uses `Decimal` with `ROUND_HALF_UP` quantization; totals are recalculated
+  from current data on every read rather than trusting client input.
+
 ## Standing rules
 
 - Authorization is enforced on the backend; frontend guards are UX only.

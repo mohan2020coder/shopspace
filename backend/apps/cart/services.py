@@ -8,12 +8,15 @@ release stock that belongs to someone else.
 from __future__ import annotations
 
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import NotFound, ValidationError
 
 from apps.catalog.models import Product
 from apps.inventory import services as inventory_services
+from apps.promotions.models import Coupon
 
 from .models import MAX_ITEM_QUANTITY, Cart, CartItem
+from .pricing import price_cart
 
 
 def _validated_quantity(value, *, field: str = "quantity") -> int:
@@ -160,7 +163,18 @@ def remove_item(user, item_id: int) -> None:
 
     _release(item.product, item.reserved_quantity, user)
     item.delete()
-    _touch(cart)
+    if not CartItem.objects.filter(cart=cart).exists():
+        cart.coupon = None
+        cart.coupon_applied_at = None
+        cart.save(
+            update_fields=(
+                "coupon",
+                "coupon_applied_at",
+                "updated_at",
+            )
+        )
+    else:
+        _touch(cart)
 
 
 @transaction.atomic
@@ -170,4 +184,55 @@ def clear_cart(user) -> None:
     for item in items:
         _release(item.product, item.reserved_quantity, user)
     CartItem.objects.filter(cart=cart).delete()
-    _touch(cart)
+    cart.coupon = None
+    cart.coupon_applied_at = None
+    cart.save(
+        update_fields=(
+            "coupon",
+            "coupon_applied_at",
+            "updated_at",
+        )
+    )
+
+
+@transaction.atomic
+def apply_coupon(user, code: str) -> Cart:
+    normalized = (code or "").strip().upper()
+    if not normalized:
+        raise ValidationError({"code": "Enter a coupon code."})
+
+    coupon = Coupon.objects.filter(code__iexact=normalized).first()
+    if coupon is None:
+        raise ValidationError({"code": "This coupon code is not valid."})
+
+    cart = _lock_cart(user)
+    pricing = price_cart(cart, coupon=coupon)
+    if pricing.coupon_message:
+        raise ValidationError({"code": pricing.coupon_message})
+
+    cart.coupon = coupon
+    cart.coupon_applied_at = timezone.now()
+    cart.save(
+        update_fields=(
+            "coupon",
+            "coupon_applied_at",
+            "updated_at",
+        )
+    )
+    return cart
+
+
+@transaction.atomic
+def remove_coupon(user) -> Cart:
+    cart = _lock_cart(user)
+    if cart.coupon_id is not None:
+        cart.coupon = None
+        cart.coupon_applied_at = None
+        cart.save(
+            update_fields=(
+                "coupon",
+                "coupon_applied_at",
+                "updated_at",
+            )
+        )
+    return cart

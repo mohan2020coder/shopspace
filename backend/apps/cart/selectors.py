@@ -20,7 +20,7 @@ def _item_queryset():
 
 
 def cart_queryset() -> QuerySet[Cart]:
-    return Cart.objects.prefetch_related(
+    return Cart.objects.select_related("coupon").prefetch_related(
         Prefetch("items", queryset=_item_queryset())
     )
 

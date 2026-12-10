@@ -23,6 +23,8 @@ interface CommerceContextValue {
   updateQuantity: (itemId: number, quantity: number) => Promise<Cart>;
   removeItem: (itemId: number) => Promise<Cart>;
   clearCart: () => Promise<void>;
+  applyCoupon: (code: string) => Promise<Cart>;
+  removeCoupon: () => Promise<Cart>;
   isWishlisted: (productSlug: string) => boolean;
   toggleWishlist: (product: Product) => Promise<boolean>;
 }
@@ -114,10 +116,29 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
             item_count: 0,
             distinct_item_count: 0,
             totals: [],
+            coupon: null,
+            coupon_message: null,
             updated_at: new Date().toISOString(),
           }
         : current,
     );
+  }, [user]);
+
+  const applyCoupon = useCallback(
+    async (code: string) => {
+      if (!user) throw new Error("Please sign in to use a coupon.");
+      const nextCart = await cartApi.applyCoupon(code);
+      setCart(nextCart);
+      return nextCart;
+    },
+    [user],
+  );
+
+  const removeCoupon = useCallback(async () => {
+    if (!user) throw new Error("Please sign in to update your cart.");
+    const nextCart = await cartApi.removeCoupon();
+    setCart(nextCart);
+    return nextCart;
   }, [user]);
 
   const isWishlisted = useCallback(
@@ -159,6 +180,8 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         updateQuantity,
         removeItem,
         clearCart,
+        applyCoupon,
+        removeCoupon,
         isWishlisted,
         toggleWishlist,
       }}

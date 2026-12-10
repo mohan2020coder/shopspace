@@ -194,8 +194,10 @@ through `PATCH /api/products/{slug}/` or from the admin portal's Catalog page. T
 storefront home page shows up to eight active featured products.
 
 List items include `category`/`brand` summaries, `seller_email`,
-`primary_image`, `stock_status` and `available_quantity`; detail adds `images`,
-`seller`, `short_description`, `description` and timestamps.
+`primary_image`, `stock_status`, `available_quantity`, `effective_price`,
+`discount_amount`, `discount_percent` and a `promotion` summary; detail adds
+`images`, `seller`, `short_description`, `description` and timestamps. `price`
+remains the base list price; use `effective_price` for the current sale price.
 
 ## Inventory
 
@@ -250,6 +252,10 @@ quantities are limited to `1..99`, and a product can appear only once per cart.
 { "quantity": 3 }
 ```
 - `DELETE /api/cart/items/{item_id}/` — remove one line and release its reservation.
+- `POST /api/cart/coupon/` — body `{ "code": "SAVE10" }`. Applies a valid coupon
+  after automatic discounts and returns the full cart. Invalid, inactive, expired,
+  wrong-currency or below-minimum coupons return `400 code`.
+- `DELETE /api/cart/coupon/` — removes the applied coupon and returns the full cart.
 
 All cart mutations return the full cart (`201` for add, `200` otherwise):
 
@@ -261,22 +267,72 @@ All cart mutations return the full cart (`201` for add, `200` otherwise):
       "id": 4,
       "product": { "id": 3, "name": "Acme Wireless Headphones", "slug": "acme-wireless-headphones" },
       "quantity": 2,
-      "line_total": "4998.00",
+      "unit_price": "2249.10",
+      "line_subtotal": "4998.00",
+      "discount_amount": "499.80",
+      "line_total": "4498.20",
       "created_at": "2026-12-09T07:50:00Z",
       "updated_at": "2026-12-09T07:50:00Z"
     }
   ],
   "item_count": 2,
   "distinct_item_count": 1,
-  "totals": [{ "currency": "INR", "subtotal": "4998.00" }]
+  "totals": [
+    { "currency": "INR", "subtotal": "4998.00", "discount": "499.80", "total": "4498.20" }
+  ],
+  "coupon": null,
+  "coupon_message": null
 }
 ```
 
-`items[].product` uses the product list summary (including `stock_status` and
-`available_quantity`). `item_count` is the sum of quantities;
-`distinct_item_count` is the number of lines. `totals` has one entry per currency
-present in the cart. Insufficient stock returns `400` with a `quantity` field and
+`items[].product` uses the product list summary (including `stock_status`,
+`available_quantity` and promotion pricing). `unit_price` is the promotion-adjusted
+unit price, `line_subtotal` is the base price times quantity, `discount_amount` is
+the automatic promotion saving and `line_total` is the discounted line total.
+`item_count` is the sum of quantities; `distinct_item_count` is the number of lines.
+`totals` has one entry per currency with `subtotal`, `discount` (automatic plus
+coupon) and `total`. Insufficient stock returns `400` with a `quantity` field and
 does not change the cart.
+
+When a coupon is attached, `coupon` contains `id`, `code`, `description`,
+`discount_type`, `value`, `currency`, `min_order_amount`, `max_discount_amount`,
+`discount_amount` and `applied`. `coupon_message` is `null` when the coupon is
+applied, or a human-readable reason if a previously applied coupon no longer
+qualifies (for example after the cart drops below its minimum or becomes
+multi-currency). Coupons are cleared automatically when the cart becomes empty.
+
+## Promotions and coupons
+
+Promotions and coupons are admin-managed. Product and cart pricing automatically
+applies the best single active promotion to each product; promotions never stack.
+Coupons are applied explicitly to a cart after automatic discounts.
+
+### Promotions (admin)
+
+- `GET /api/promotions/` — list promotions. Filters: `q=<text>`, `scope=<scope>`,
+  `active=true|false`.
+- `GET /api/promotions/{slug}/` — promotion detail.
+- `POST /api/promotions/` — create. Body fields: `name` (required), optional `slug`,
+  `description`, `discount_type=percentage|fixed`, `value`, `scope`,
+  `product`/`category`/`brand`/`seller` id for the matching scope, `starts_at`,
+  `ends_at`, `is_active`, `priority`.
+- `PATCH`/`DELETE /api/promotions/{slug}/` — update or delete.
+
+Scoped promotions must provide exactly one target matching `scope`; `all` requires
+none. Percentages cannot exceed 100 and values must be positive. Pricing picks the
+highest discount, breaking ties by priority and then id.
+
+### Coupons (admin)
+
+- `GET /api/coupons/` — list coupons. Filters: `q=<text>`, `active=true|false`.
+- `POST /api/coupons/` — create. Body fields: `code` (required, stored uppercase),
+  optional `description`, `discount_type=percentage|fixed`, `value`, `currency`,
+  `min_order_amount`, `max_discount_amount`, `starts_at`, `ends_at`, `is_active`.
+- `GET`/`PATCH`/`DELETE /api/coupons/{id}/` — detail, update or delete.
+
+Coupons validate active state, validity window, cart currency, minimum order and
+optional maximum discount. They do not stack with other coupons and are not
+seller-scoped.
 
 ## Wishlist
 

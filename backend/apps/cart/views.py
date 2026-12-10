@@ -4,7 +4,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from . import selectors, services
+from .pricing import price_cart
 from .serializers import (
+    CartCouponSerializer,
     CartItemCreateSerializer,
     CartItemUpdateSerializer,
     CartSerializer,
@@ -16,7 +18,12 @@ def _cart_response(user, status_code: int = status.HTTP_200_OK) -> Response:
     if cart is None:
         cart = services.get_or_create_cart(user)
         cart = selectors.get_cart(user)
-    return Response(CartSerializer(cart).data, status=status_code)
+    pricing = price_cart(cart)
+    data = CartSerializer(
+        cart,
+        context={"cart_pricing": pricing},
+    ).data
+    return Response(data, status=status_code)
 
 
 class CartViewSet(viewsets.GenericViewSet):
@@ -52,4 +59,17 @@ class CartViewSet(viewsets.GenericViewSet):
             int(item_id),
             serializer.validated_data["quantity"],
         )
+        return _cart_response(request.user)
+
+    def apply_coupon(self, request):
+        serializer = CartCouponSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.apply_coupon(
+            request.user,
+            serializer.validated_data["code"],
+        )
+        return _cart_response(request.user)
+
+    def remove_coupon(self, request):
+        services.remove_coupon(request.user)
         return _cart_response(request.user)

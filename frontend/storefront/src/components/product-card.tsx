@@ -21,7 +21,18 @@ export function ProductCard({ product }: { product: Product }) {
     error?: boolean;
   } | null>(null);
 
-  const discount = discountPercent(product.price, product.compare_at_price);
+  const promotionDiscount =
+    product.discount_percent > 0 ? product.discount_percent : null;
+  const compareDiscount = discountPercent(
+    product.price,
+    product.compare_at_price,
+  );
+  const discount = promotionDiscount ?? compareDiscount;
+  const hasPromotion = Number(product.discount_amount) > 0;
+  const currentPrice = product.effective_price ?? product.price;
+  const originalPrice = hasPromotion
+    ? product.price
+    : product.compare_at_price;
   const image = product.primary_image?.image_url;
   const imageAlt =
     product.primary_image?.alt_text || `${product.name} product image`;
@@ -121,14 +132,20 @@ export function ProductCard({ product }: { product: Product }) {
 
         <div className="mt-3 flex flex-wrap items-baseline gap-2">
           <span className="text-base font-bold text-slate-900">
-            {formatMoney(product.price, product.currency)}
+            {formatMoney(currentPrice, product.currency)}
           </span>
-          {product.compare_at_price && discount !== null && (
+          {originalPrice && discount !== null && (
             <span className="text-xs text-slate-400 line-through">
-              {formatMoney(product.compare_at_price, product.currency)}
+              {formatMoney(originalPrice, product.currency)}
             </span>
           )}
         </div>
+
+        {product.promotion && (
+          <p className="mt-1 text-[11px] font-semibold text-emerald-600">
+            {product.promotion.name}
+          </p>
+        )}
 
         <div className="mt-auto pt-3">
           <div className="flex items-center justify-between gap-2">

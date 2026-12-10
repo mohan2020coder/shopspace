@@ -45,8 +45,8 @@ erDiagram
 
 ## Phase 2 tables
 
-Catalog taxonomy and products. Stock arrives in Phase 4; pricing history and
-promotions come later.
+Catalog taxonomy and products. Stock arrives in Phase 4; automatic promotions and
+cart coupons arrive in Phase 7.
 
 ```mermaid
 erDiagram
@@ -208,6 +208,8 @@ erDiagram
     CART {
         bigint id PK
         bigint user_id FK,UK
+        bigint coupon_id FK
+        datetime coupon_applied_at
         datetime created_at
         datetime updated_at
     }
@@ -231,6 +233,7 @@ erDiagram
     PRODUCT ||--o{ CART_ITEM : "added as"
     USER ||--o{ WISHLIST_ITEM : "saves"
     PRODUCT ||--o{ WISHLIST_ITEM : "saved as"
+    COUPON ||--o{ CART : "applied to"
 ```
 
 Key rules:
@@ -245,9 +248,78 @@ Key rules:
   by services before deleting a line; product/cart deletion is not the normal path.
 - `wishlist_item` has a unique `(user_id, product_id)` constraint and an index on
   `(user_id, created_at DESC)`. Deleting either side removes the saved row.
+- `cart.coupon_id` is `SET_NULL`; `coupon_applied_at` records when the customer
+  applied it. Cart services clear both fields when the cart becomes empty, and a
+  coupon that no longer qualifies is reported through `coupon_message`.
 - There is no price snapshot yet: cart responses calculate line totals from the
-  current product price. Checkout/order tables add immutable price and product-name
-  snapshots in Phase 8.
+  current product price, active promotions and the applied coupon. Checkout/order
+  tables add immutable price and product-name snapshots in Phase 8.
+
+## Phase 7 tables
+
+Admin-curated automatic promotions and cart-level coupons. Promotions can target
+the whole store, one product, category, brand or seller; coupons are explicit codes
+applied to a cart.
+
+```mermaid
+erDiagram
+    PROMOTION {
+        bigint id PK
+        string name
+        string slug UK
+        text description
+        string discount_type
+        decimal value
+        string scope
+        bigint product_id FK
+        bigint category_id FK
+        bigint brand_id FK
+        bigint seller_id FK
+        datetime starts_at
+        datetime ends_at
+        bool is_active
+        int priority
+        datetime created_at
+        datetime updated_at
+    }
+    COUPON {
+        bigint id PK
+        string code UK
+        string description
+        string discount_type
+        decimal value
+        string currency
+        decimal min_order_amount
+        decimal max_discount_amount
+        datetime starts_at
+        datetime ends_at
+        bool is_active
+        datetime created_at
+        datetime updated_at
+    }
+    PRODUCT ||--o{ PROMOTION : "targeted by"
+    CATEGORY ||--o{ PROMOTION : "targeted by"
+    BRAND ||--o{ PROMOTION : "targeted by"
+    USER ||--o{ PROMOTION : "seller target"
+    COUPON ||--o{ CART : "applied to"
+```
+
+Key rules:
+
+- `promotion_scope_target_matches` enforces exactly one target for `product`,
+  `category`, `brand` and `seller` scopes, and no targets for `all`.
+- `promotion_value_positive` and `promotion_percentage_lte_100` validate discounts;
+  the coupon table has equivalent value, minimum-order and maximum-discount checks.
+  Both tables use `CHECK ends_at IS NULL OR starts_at IS NULL OR ends_at > starts_at`.
+- `promotion.slug` is unique for admin URLs; `coupon.code` is unique and normalized
+  to uppercase in `save()`.
+- Target FKs cascade on delete (`PRODUCT`/`CATEGORY`/`BRAND`/seller user), so a
+  deleted target also removes its scoped promotions.
+- Pricing is derived at read time: the best single matching promotion is applied to
+  each product, then a coupon is applied to the cart subtotal after those automatic
+  discounts. No calculated totals are stored.
+- Indexes cover `(is_active, starts_at, ends_at)` and `(scope, is_active)` for
+  promotion lookups, plus the unique coupon code.
 
 Product/variant/listing, orders/order-items with price snapshots,
 payments/payment-transactions, refunds, commissions and settlements are designed

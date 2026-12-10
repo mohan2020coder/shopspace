@@ -73,7 +73,14 @@ def test_add_item_reserves_stock_and_returns_totals(
     assert body["distinct_item_count"] == 1
     assert body["items"][0]["quantity"] == 2
     assert body["items"][0]["line_total"] == "99.00"
-    assert body["totals"] == [{"currency": "INR", "subtotal": "99.00"}]
+    assert body["totals"] == [
+        {
+            "currency": "INR",
+            "subtotal": "99.00",
+            "discount": "0.00",
+            "total": "99.00",
+        }
+    ]
     inventory.refresh_from_db()
     assert inventory.reserved_quantity == 2
 

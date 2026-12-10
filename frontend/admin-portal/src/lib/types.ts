@@ -89,6 +89,87 @@ export interface AdminProduct {
   created_at: string;
 }
 
+export type DiscountType = "percentage" | "fixed";
+export type PromotionScope = "all" | "product" | "category" | "brand" | "seller";
+
+export interface Promotion {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  discount_type: DiscountType;
+  value: string;
+  scope: PromotionScope;
+  product: number | null;
+  category: number | null;
+  brand: number | null;
+  seller: number | null;
+  target_label: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  priority: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PromotionInput {
+  name: string;
+  description: string;
+  discount_type: DiscountType;
+  value: string;
+  scope: PromotionScope;
+  product: number | null;
+  category: number | null;
+  brand: number | null;
+  seller: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  priority: number;
+}
+
+export interface Coupon {
+  id: number;
+  code: string;
+  description: string;
+  discount_type: DiscountType;
+  value: string;
+  currency: string;
+  min_order_amount: string;
+  max_discount_amount: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CouponInput {
+  code: string;
+  description: string;
+  discount_type: DiscountType;
+  value: string;
+  currency: string;
+  min_order_amount: string;
+  max_discount_amount: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+}
+
+export interface CategoryOption {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface BrandOption {
+  id: number;
+  name: string;
+  slug: string;
+}
+
 export interface Paginated<T> {
   count: number;
   next: string | null;

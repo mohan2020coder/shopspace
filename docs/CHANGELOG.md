@@ -149,6 +149,38 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
 - Backend tests: 15 new (101 total); storefront lint and production build pass;
   authenticated cart/wishlist flows smoke-tested live.
 
+### Added — Phase 7: Promotions and Discounts
+- New `promotions` app with admin-managed `Promotion` and `Coupon` models and
+  migrations.
+- Automatic promotions support percentage or fixed discounts, `all`, `product`,
+  `category`, `brand` and `seller` scopes, validity windows, priority and an active
+  flag; DB constraints enforce positive values, percentage caps, date ordering and
+  exactly one target for scoped promotions.
+- Promotion pricing never stacks: the best single matching promotion wins (highest
+  amount, then priority, then id), and all money is quantized as `Decimal` to two
+  places with `ROUND_HALF_UP`.
+- Coupon codes are uppercase, currency-aware and validate active state, dates,
+  minimum order and optional maximum discount. Coupons apply to the cart subtotal
+  after automatic discounts and require a single currency.
+- Product responses now add `effective_price`, `discount_amount`,
+  `discount_percent` and a `promotion` summary while keeping `price` as the base
+  list price.
+- Cart responses add line-level `unit_price`, `line_subtotal`, `discount_amount`
+  and `line_total`, plus cart `totals.discount`/`totals.total` and a `coupon`
+  summary with `coupon_message`.
+- Cart coupon endpoints: `POST /api/cart/coupon/` and
+  `DELETE /api/cart/coupon/`; coupons are cleared when the cart becomes empty.
+- Admin-only CRUD API for `/api/promotions/` (lookup by slug) and `/api/coupons/`,
+  with Django admin registrations and search/scope/active filters.
+- Storefront shows effective prices, struck-through originals, promotion badges and
+  coupon apply/remove controls with error/success messages in the cart.
+- Admin portal gains a Promotions page with promotion/coupon tabs, stats, forms,
+  target option queries and delete confirmations.
+- Cart and catalog tests updated; 8 new promotions/coupon tests added. Full backend
+  suite: 109 passing. Storefront lint/build and admin portal typecheck/build pass.
+- Live smoke: an admin promotion changed a product's effective price; a fixed
+  coupon applied and was removed on an authenticated cart; smoke data was cleaned up.
+
 ### Changed — Featured product curation
 - `is_featured` is now admin-managed. Sellers cannot feature their own products:
   creates force the flag off and seller updates preserve the admin-set value.

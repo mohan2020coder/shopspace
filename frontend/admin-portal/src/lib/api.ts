@@ -2,12 +2,18 @@ import { tokenStore } from "./token-store";
 import type {
   AdminProduct,
   AuthSuccess,
+  BrandOption,
+  CategoryOption,
+  Coupon,
+  CouponInput,
   Inventory,
   InventoryAdjustment,
   InventoryUpdate,
   LoginInput,
   Paginated,
   ProductStatus,
+  Promotion,
+  PromotionInput,
   SellerProfile,
   SellerStatus,
   User,
@@ -212,6 +218,64 @@ export const inventoryApi = {
     return apiRequest<Inventory>(`/api/inventory/${slug}/adjust/`, {
       method: "POST",
       body: input,
+    });
+  },
+};
+
+export const catalogOptionsApi = {
+  async categories(): Promise<CategoryOption[]> {
+    return apiRequest<CategoryOption[]>("/api/categories/");
+  },
+  async brands(): Promise<BrandOption[]> {
+    return apiRequest<BrandOption[]>("/api/brands/");
+  },
+  async products(): Promise<Paginated<AdminProduct>> {
+    return productsApi.list({ page_size: 100 });
+  },
+};
+
+export const promotionsApi = {
+  async list(): Promise<Promotion[]> {
+    return apiRequest<Promotion[]>("/api/promotions/");
+  },
+  async create(input: PromotionInput): Promise<Promotion> {
+    return apiRequest<Promotion>("/api/promotions/", {
+      method: "POST",
+      body: input,
+    });
+  },
+  async update(slug: string, input: PromotionInput): Promise<Promotion> {
+    return apiRequest<Promotion>(`/api/promotions/${slug}/`, {
+      method: "PATCH",
+      body: input,
+    });
+  },
+  async remove(slug: string): Promise<void> {
+    return apiRequest<void>(`/api/promotions/${slug}/`, {
+      method: "DELETE",
+    });
+  },
+};
+
+export const couponsApi = {
+  async list(): Promise<Coupon[]> {
+    return apiRequest<Coupon[]>("/api/coupons/");
+  },
+  async create(input: CouponInput): Promise<Coupon> {
+    return apiRequest<Coupon>("/api/coupons/", {
+      method: "POST",
+      body: input,
+    });
+  },
+  async update(id: number, input: CouponInput): Promise<Coupon> {
+    return apiRequest<Coupon>(`/api/coupons/${id}/`, {
+      method: "PATCH",
+      body: input,
+    });
+  },
+  async remove(id: number): Promise<void> {
+    return apiRequest<void>(`/api/coupons/${id}/`, {
+      method: "DELETE",
     });
   },
 };

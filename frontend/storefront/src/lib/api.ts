@@ -208,6 +208,15 @@ export const cartApi = {
   async clear(): Promise<void> {
     return apiRequest<void>("/api/cart/", { method: "DELETE" });
   },
+  async applyCoupon(code: string): Promise<Cart> {
+    return apiRequest<Cart>("/api/cart/coupon/", {
+      method: "POST",
+      body: { code },
+    });
+  },
+  async removeCoupon(): Promise<Cart> {
+    return apiRequest<Cart>("/api/cart/coupon/", { method: "DELETE" });
+  },
 };
 
 export const wishlistApi = {

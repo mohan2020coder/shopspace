@@ -88,6 +88,14 @@ export interface ProductImage {
   ordering: number;
 }
 
+export interface PromotionSummary {
+  id: number;
+  name: string;
+  discount_type: "percentage" | "fixed";
+  value: string;
+  ends_at: string | null;
+}
+
 export interface Product {
   id: number;
   name: string;
@@ -95,6 +103,10 @@ export interface Product {
   sku: string;
   price: string;
   compare_at_price: string | null;
+  effective_price: string;
+  discount_amount: string;
+  discount_percent: number;
+  promotion: PromotionSummary | null;
   currency: string;
   status: ProductStatus;
   is_featured: boolean;
@@ -121,6 +133,9 @@ export interface CartLine {
   id: number;
   product: Product;
   quantity: number;
+  unit_price: string;
+  line_subtotal: string;
+  discount_amount: string;
   line_total: string;
   created_at: string;
   updated_at: string;
@@ -129,6 +144,21 @@ export interface CartLine {
 export interface CartTotal {
   currency: string;
   subtotal: string;
+  discount: string;
+  total: string;
+}
+
+export interface CartCoupon {
+  id: number;
+  code: string;
+  description: string;
+  discount_type: "percentage" | "fixed";
+  value: string;
+  currency: string;
+  min_order_amount: string;
+  max_discount_amount: string | null;
+  discount_amount: string;
+  applied: boolean;
 }
 
 export interface Cart {
@@ -137,6 +167,8 @@ export interface Cart {
   item_count: number;
   distinct_item_count: number;
   totals: CartTotal[];
+  coupon: CartCoupon | null;
+  coupon_message: string | null;
   created_at: string;
   updated_at: string;
 }

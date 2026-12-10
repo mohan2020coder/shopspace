@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 import { StockBadge } from "@/components/stock-badge";
 import { apiErrorMessage } from "@/lib/api";
@@ -19,8 +19,11 @@ export default function CartPage() {
     updateQuantity,
     removeItem,
     clearCart,
+    applyCoupon,
+    removeCoupon,
   } = useCommerce();
   const [pending, setPending] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState("");
   const [message, setMessage] = useState<{
     text: string;
     error?: boolean;
@@ -66,6 +69,46 @@ export default function CartPage() {
     } catch (err) {
       setMessage({
         text: apiErrorMessage(err, "Could not clear your cart."),
+        error: true,
+      });
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function submitCoupon(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code = couponCode.trim();
+    if (!code) return;
+    setMessage(null);
+    setPending("coupon");
+    try {
+      const nextCart = await applyCoupon(code);
+      setCouponCode("");
+      setMessage({
+        text: nextCart.coupon?.code
+          ? `${nextCart.coupon.code} applied to your cart.`
+          : "Coupon updated.",
+      });
+    } catch (err) {
+      setMessage({
+        text: apiErrorMessage(err, "Could not apply this coupon."),
+        error: true,
+      });
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function removeAppliedCoupon() {
+    setMessage(null);
+    setPending("coupon");
+    try {
+      await removeCoupon();
+      setMessage({ text: "Coupon removed." });
+    } catch (err) {
+      setMessage({
+        text: apiErrorMessage(err, "Could not remove this coupon."),
         error: true,
       });
     } finally {
@@ -265,9 +308,30 @@ export default function CartPage() {
                           <p className="font-bold text-slate-900">
                             {formatMoney(line.line_total, product.currency)}
                           </p>
+                          {Number(line.discount_amount) > 0 && (
+                            <p className="text-xs text-slate-400 line-through">
+                              {formatMoney(
+                                line.line_subtotal,
+                                product.currency,
+                              )}
+                            </p>
+                          )}
                           <p className="mt-0.5 text-xs text-slate-500">
-                            {formatMoney(product.price, product.currency)} each
+                            {formatMoney(
+                              line.unit_price ?? product.price,
+                              product.currency,
+                            )}{" "}
+                            each
                           </p>
+                          {Number(line.discount_amount) > 0 && (
+                            <p className="mt-0.5 text-xs font-semibold text-emerald-600">
+                              You save{" "}
+                              {formatMoney(
+                                line.discount_amount,
+                                product.currency,
+                              )}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -331,20 +395,94 @@ export default function CartPage() {
                 </dd>
               </div>
               {(cart?.totals ?? []).map((total) => (
-                <div
-                  key={total.currency}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <dt className="text-slate-500">Subtotal</dt>
-                  <dd className="font-bold text-slate-900">
-                    {formatMoney(total.subtotal, total.currency)}
-                  </dd>
+                <div key={total.currency} className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-slate-500">Subtotal</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {formatMoney(total.subtotal, total.currency)}
+                    </dd>
+                  </div>
+                  {Number(total.discount) > 0 && (
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-emerald-600">Discount</dt>
+                      <dd className="font-semibold text-emerald-600">
+                        -{formatMoney(total.discount, total.currency)}
+                      </dd>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                    <dt className="font-semibold text-slate-900">Total</dt>
+                    <dd className="text-base font-black text-slate-900">
+                      {formatMoney(total.total, total.currency)}
+                    </dd>
+                  </div>
                 </div>
               ))}
             </dl>
+
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Coupon
+                </p>
+                {cart?.coupon && (
+                  <button
+                    type="button"
+                    onClick={removeAppliedCoupon}
+                    disabled={pending !== null}
+                    className="text-xs font-semibold text-slate-500 transition hover:text-rose-600 disabled:opacity-50"
+                  >
+                    {pending === "coupon" ? "Removing..." : "Remove"}
+                  </button>
+                )}
+              </div>
+
+              {cart?.coupon ? (
+                <div className="mt-2 rounded-xl bg-slate-50 px-3 py-2.5">
+                  <p className="font-mono text-sm font-bold text-slate-900">
+                    {cart.coupon.code}
+                  </p>
+                  {cart.coupon.applied ? (
+                    <p className="mt-1 text-xs font-semibold text-emerald-600">
+                      -
+                      {formatMoney(
+                        cart.coupon.discount_amount,
+                        cart.coupon.currency,
+                      )}{" "}
+                      applied
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs leading-5 text-rose-600">
+                      {cart.coupon_message ??
+                        "This coupon cannot be applied to your cart."}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <form onSubmit={submitCoupon} className="mt-2 flex gap-2">
+                  <input
+                    type="text"
+                    value={couponCode}
+                    onChange={(event) => setCouponCode(event.target.value)}
+                    placeholder="Enter code"
+                    disabled={pending !== null}
+                    className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10 disabled:bg-slate-100"
+                  />
+                  <button
+                    type="submit"
+                    disabled={pending !== null || !couponCode.trim()}
+                    className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {pending === "coupon" ? "Applying..." : "Apply"}
+                  </button>
+                </form>
+              )}
+            </div>
+
             <div className="mt-5 rounded-xl bg-slate-50 px-3.5 py-3 text-xs leading-5 text-slate-500">
-              Stock is reserved for the items in your cart. Checkout will be
-              added in the orders phase.
+              Stock is reserved for the items in your cart. Coupons apply after
+              automatic product discounts. Checkout will be added in the orders
+              phase.
             </div>
             <Link
               href="/products"

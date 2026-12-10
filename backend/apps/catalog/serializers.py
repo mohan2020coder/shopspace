@@ -5,6 +5,7 @@ from rest_framework import serializers
 from apps.brands.models import Brand
 from apps.categories.models import Category
 from apps.common.roles import user_is_admin
+from apps.promotions.pricing import active_promotions, product_pricing
 
 from . import services
 from .models import Product, ProductImage
@@ -55,6 +56,10 @@ class ProductListSerializer(serializers.ModelSerializer):
     primary_image = serializers.SerializerMethodField()
     stock_status = serializers.SerializerMethodField()
     available_quantity = serializers.SerializerMethodField()
+    effective_price = serializers.SerializerMethodField()
+    discount_amount = serializers.SerializerMethodField()
+    discount_percent = serializers.SerializerMethodField()
+    promotion = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -65,6 +70,10 @@ class ProductListSerializer(serializers.ModelSerializer):
             "sku",
             "price",
             "compare_at_price",
+            "effective_price",
+            "discount_amount",
+            "discount_percent",
+            "promotion",
             "currency",
             "status",
             "is_featured",
@@ -80,6 +89,35 @@ class ProductListSerializer(serializers.ModelSerializer):
 
     def _inventory(self, obj: Product):
         return getattr(obj, "inventory", None)
+
+    def _promotions(self):
+        if not hasattr(self, "_active_promotion_list"):
+            cached = self.context.get("active_promotions")
+            self._active_promotion_list = (
+                cached if cached is not None else active_promotions()
+            )
+        return self._active_promotion_list
+
+    def _pricing(self, obj: Product) -> dict:
+        if not hasattr(self, "_pricing_by_product"):
+            self._pricing_by_product: dict[int, dict] = {}
+        if obj.pk not in self._pricing_by_product:
+            self._pricing_by_product[obj.pk] = product_pricing(
+                obj, self._promotions()
+            )
+        return self._pricing_by_product[obj.pk]
+
+    def get_effective_price(self, obj: Product) -> str:
+        return format(self._pricing(obj)["effective_price"], ".2f")
+
+    def get_discount_amount(self, obj: Product) -> str:
+        return format(self._pricing(obj)["discount_amount"], ".2f")
+
+    def get_discount_percent(self, obj: Product) -> int:
+        return self._pricing(obj)["discount_percent"]
+
+    def get_promotion(self, obj: Product) -> dict | None:
+        return self._pricing(obj)["promotion"]
 
     def get_stock_status(self, obj: Product) -> str:
         inventory = self._inventory(obj)

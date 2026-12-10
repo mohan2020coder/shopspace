@@ -10,8 +10,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 3 | Seller Management | ✅ |
 | 4 | Inventory Management | ✅ |
 | 5 | Customer Storefront | ✅ |
-| 6 | Shopping Cart and Wishlist | 🟡 (awaiting review) |
-| 7 | Promotions and Discounts | ⬜ |
+| 6 | Shopping Cart and Wishlist | ✅ |
+| 7 | Promotions and Discounts | ✅ |
 | 8 | Checkout and Order Management | ⬜ |
 | 9 | Payment Gateway | ⬜ |
 | 10 | Shipping and Delivery | ⬜ |
@@ -176,7 +176,40 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] `next lint` clean; production `next build` passes
 - [x] Live smoke: authenticated cart add/clear, wishlist add/list/remove, and both
       new storefront pages return `200`
-- [ ] Reviewed and approved by owner → Phase 7 unblocked
+- [x] Reviewed and approved by owner → Phase 7 unblocked
+
+## Phase 7 checklist
+
+- [x] New `promotions` app registered and migrated
+- [x] `Promotion` model: percentage/fixed discounts, `all`/`product`/`category`/
+      `brand`/`seller` scopes, validity window, priority, active flag
+- [x] DB constraints enforce positive values, percentage caps, date ordering and
+      exactly one target for scoped promotions
+- [x] `Coupon` model with uppercase unique code, currency, minimum order, optional
+      maximum discount, validity window and active flag
+- [x] Automatic promotions never stack; the best single matching promotion wins
+      (amount, then priority, then id) and is calculated with `Decimal`
+- [x] Coupons apply after automatic discounts, require a single-currency cart and
+      validate active state, dates, currency, minimum order and maximum discount
+- [x] Product API keeps `price` as the base price and adds `effective_price`,
+      `discount_amount`, `discount_percent` and a promotion summary
+- [x] Cart lines expose `unit_price`, `line_subtotal`, `discount_amount` and
+      `line_total`; cart totals expose `subtotal`, `discount` and `total`
+- [x] Cart coupon endpoints: `POST/DELETE /api/cart/coupon/`; coupons are cleared
+      when the cart becomes empty
+- [x] Admin-only CRUD for `/api/promotions/` (lookup by slug) and `/api/coupons/`,
+      plus Django admin registrations
+- [x] Storefront shows sale prices, struck-through original prices and promotion
+      badges; the cart supports applying and removing coupon codes with messages
+- [x] Admin portal promotions page: promotion/coupon tabs, stats, forms, target
+      options and delete confirmations
+- [x] Product/cart tests updated and 8 Phase 7 tests added; full backend suite:
+      109 passing
+- [x] Storefront `next lint` and production `next build` pass; admin portal
+      typecheck and production build pass
+- [x] Live smoke: admin promotion changed a product's effective price and was
+      cleaned up; fixed coupon applied/removed on an authenticated cart
+- [x] Reviewed and approved by owner → Phase 8 unblocked
 
 ## Known issues / notes
 
@@ -208,3 +241,9 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
   intentionally has no checkout button yet.
 - Cart lines hold inventory reservations until removed, cleared, or converted by a
   future checkout flow. A reservation-expiry job is deferred to background jobs.
+- Automatic promotions do not stack: each product receives the best single active
+  promotion. `price` remains the base price; clients should display `effective_price`.
+- Promotions and coupons are admin-managed only. Coupon codes are cart-level, accept
+  one currency at a time and are not restricted per seller.
+- Checkout still arrives in Phase 8; cart promotion/coupon totals are calculated on
+  read and are not yet snapshotted onto order lines.

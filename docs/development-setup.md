@@ -133,6 +133,26 @@ Frontends read `.env.local` (Next) / `.env.development` (Vite).
   `{ "product": "<slug>", "quantity": 2 }`, then `GET /api/inventory/<slug>/` as
   the seller/admin to see `reserved_quantity` increase.
 
+## Promotions and coupons (Phase 7)
+
+- Admin portal: http://localhost:5174/promotions (`admin@shopsphere.test` /
+  `Password123!`). The Promotions page has tabs for automatic promotions and coupon
+  codes, with create/edit/delete forms and live stats.
+- Storefront: product cards and detail pages show promotion-aware sale prices
+  (`effective_price`), struck-through original prices and a promotion badge. The
+  cart at http://localhost:3000/cart accepts coupon codes and shows the resulting
+  discount/total.
+- Admin API (admin JWT): `GET/POST /api/promotions/`,
+  `GET/PATCH/DELETE /api/promotions/{slug}/`, `GET/POST /api/coupons/`,
+  `GET/PATCH/DELETE /api/coupons/{id}/`.
+- Cart coupon API (auth required): `POST /api/cart/coupon/` with
+  `{ "code": "SAVE10" }` and `DELETE /api/cart/coupon/`.
+- Automatic promotions do not stack; the best matching promotion wins. Coupons are
+  applied after automatic discounts and require a single cart currency.
+- Quick check: create a percentage promotion for the headphones product in the admin
+  portal, reload the storefront product page to see the sale price, then create a
+  fixed coupon and apply it as `customer@shopsphere.test` in the cart.
+
 ## Optional MinIO (media, later phases)
 
 The MinIO image registry may be unreachable on some networks, so it is behind a

@@ -33,8 +33,7 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phases 0–5 are complete. Phase 6 (shopping cart and wishlist) is implemented and
-awaiting review.
+Phases 0–7 are complete. Phase 8 (checkout and order management) is next.
 
 ### Test accounts (development only)
 
@@ -86,6 +85,23 @@ in development; manage data in the Django admin at http://localhost:8000/admin/.
   `GET/POST /api/wishlist/`, `DELETE /api/wishlist/{product_slug}/`.
 - Checkout is intentionally not part of this phase; order creation and price
   snapshots arrive in Phase 8.
+
+### Promotions and discounts (Phase 7)
+
+- Storefront product cards/detail pages and cart show promotion-aware prices:
+  `effective_price`, a struck-through base `price`, a promotion badge and line/cart
+  discounts. The cart accepts coupon codes and can remove them.
+- Admin portal: http://localhost:5174/promotions. Create automatic promotions
+  (all store, product, category, brand or seller) and coupon codes, then edit,
+  deactivate or delete them.
+- API (admin JWT): `GET/POST /api/promotions/`,
+  `GET/PATCH/DELETE /api/promotions/{slug}/`, `GET/POST /api/coupons/`,
+  `GET/PATCH/DELETE /api/coupons/{id}/`.
+- Cart coupon API (auth required): `POST/DELETE /api/cart/coupon/`. Automatic
+  promotions do not stack; coupons apply after automatic discounts and require one
+  cart currency.
+- Product API keeps `price` as the base list price and adds `effective_price`,
+  `discount_amount`, `discount_percent` and `promotion`.
 
 ### Inventory management (Phase 4)
 

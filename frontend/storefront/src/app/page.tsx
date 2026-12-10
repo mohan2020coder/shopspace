@@ -114,7 +114,10 @@ export default async function HomePage() {
                   </h2>
                   <div className="mt-2 flex items-center justify-between">
                     <span className="text-xl font-black text-slate-900">
-                      {formatMoney(heroProduct.price, heroProduct.currency)}
+                      {formatMoney(
+                        heroProduct.effective_price ?? heroProduct.price,
+                        heroProduct.currency,
+                      )}
                     </span>
                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
                       {heroProduct.category.name}

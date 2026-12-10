@@ -22,4 +22,11 @@ urlpatterns = [
         ),
         name="cart-item-detail",
     ),
+    path(
+        "cart/coupon/",
+        CartViewSet.as_view(
+            {"post": "apply_coupon", "delete": "remove_coupon"}
+        ),
+        name="cart-coupon",
+    ),
 ]

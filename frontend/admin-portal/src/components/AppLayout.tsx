@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { initials } from "./ui";
 
-type IconName = "dashboard" | "store" | "catalog" | "inventory" | "logout";
+type IconName = "dashboard" | "store" | "catalog" | "inventory" | "promotions" | "logout";
 
 function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   const common = {
@@ -41,6 +41,14 @@ function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: str
       </svg>
     );
   }
+  if (name === "promotions") {
+    return (
+      <svg {...common}>
+        <path d="M20 12 12 20 4 12V4h8l8 8Z" strokeLinejoin="round" />
+        <circle cx="8.5" cy="8.5" r="1.5" />
+      </svg>
+    );
+  }
   if (name === "logout") {
     return (
       <svg {...common}>
@@ -63,6 +71,7 @@ const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/sellers", label: "Sellers", icon: "store" },
   { to: "/products", label: "Catalog", icon: "catalog" },
   { to: "/inventory", label: "Inventory", icon: "inventory" },
+  { to: "/promotions", label: "Promotions", icon: "promotions" },
 ];
 
 function desktopNav({ isActive }: { isActive: boolean }) {

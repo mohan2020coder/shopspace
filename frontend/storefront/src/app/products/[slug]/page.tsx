@@ -50,7 +50,18 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       ? [product.primary_image]
       : [];
 
-  const discount = discountPercent(product.price, product.compare_at_price);
+  const promotionDiscount =
+    product.discount_percent > 0 ? product.discount_percent : null;
+  const compareDiscount = discountPercent(
+    product.price,
+    product.compare_at_price,
+  );
+  const discount = promotionDiscount ?? compareDiscount;
+  const hasPromotion = Number(product.discount_amount) > 0;
+  const currentPrice = product.effective_price ?? product.price;
+  const originalPrice = hasPromotion
+    ? product.price
+    : product.compare_at_price;
   const storeName = product.seller?.store_name || product.seller_email;
   const storeHref = product.seller?.store_slug
     ? `/sellers/${product.seller.store_slug}`
@@ -121,12 +132,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
           <div className="mt-6 flex flex-wrap items-end gap-3">
             <span className="text-3xl font-black tracking-tight text-slate-900">
-              {formatMoney(product.price, product.currency)}
+              {formatMoney(currentPrice, product.currency)}
             </span>
-            {product.compare_at_price && discount !== null && (
+            {originalPrice && discount !== null && (
               <>
                 <span className="pb-1 text-lg text-slate-400 line-through">
-                  {formatMoney(product.compare_at_price, product.currency)}
+                  {formatMoney(originalPrice, product.currency)}
                 </span>
                 <span className="mb-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">
                   {discount}% off
@@ -134,6 +145,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </>
             )}
           </div>
+
+          {product.promotion && (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
+              Deal: {product.promotion.name}
+            </p>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <StockBadge status={product.stock_status} />

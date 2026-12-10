@@ -47,13 +47,15 @@ Rules:
 `notifications`, `reporting`.
 
 `common`, `accounts`, `categories`, `brands`, `catalog`, `sellers`, `inventory`,
-`cart` and `wishlist` exist so far.
+`promotions`, `cart` and `wishlist` exist so far.
 
 - `accounts` (Phase 1): email login, roles, profiles, JWT and email/password flows.
 - `categories` / `brands` / `catalog` (Phase 2): taxonomy and product data.
 - `sellers` (Phase 3): store profiles, applications and approval status.
 - `inventory` (Phase 4): per-product stock, reservations and movement history.
 - `cart` / `wishlist` (Phase 6): per-user carts and saved products.
+- `promotions` (Phase 7): automatic product promotions, coupon codes and pricing
+  helpers shared by catalog and cart.
 
 Other apps are added in their own phases.
 
@@ -70,8 +72,9 @@ Category (self-FK parent)          Brand
 ```
 
 - Products belong to a seller account, reference one category and an optional
-  brand. Stock now lives in `inventory` (Phase 4); pricing history and promotions
-  arrive with the promotions phase.
+  brand. Stock lives in `inventory` (Phase 4); automatic promotions and cart coupons
+  live in `promotions` (Phase 7). Product responses expose the base `price` plus a
+  promotion-aware `effective_price`.
 - Public reads expose active records only; admins see everything. Writes are open
   to admins and approved sellers (own products only).
 
@@ -140,8 +143,39 @@ User ──1:1──► Cart ──1:N──► CartItem ──N:1──► Prod
   inventory row lock.
 - Views are thin: cart/wishlist serializers handle shape, services handle all
   mutations, and selectors preload product/inventory/image data.
+- A cart may reference one coupon (`coupon_applied_at` records when it was added).
+  Pricing is recalculated on every read, so line/total discounts always reflect the
+  current product price, active promotions and coupon eligibility.
 - Checkout will convert cart reservations into order reservations in Phase 8; until
   then reservations persist until the line is removed or the cart is cleared.
+
+## Promotions and coupons (Phase 7)
+
+```
+Promotion ──targets──► store / Product / Category / Brand / seller User
+Coupon ──applied to──► Cart
+Cart ──lines──► Product ──► best active promotion ──► effective_price
+                                            │
+                       subtotal - automatic discounts - coupon
+                                            │
+                                         totals.total
+```
+
+- `apps.promotions.pricing` is pure calculation code shared by catalog and cart:
+  `active_promotions`, `best_promotion`, `product_pricing`, `coupon_discount` and
+  `money`. All money is quantized to 2 decimals with `ROUND_HALF_UP`.
+- Promotions are admin-curated and automatically applied. They never stack: for each
+  product the highest discount wins, with priority and id as tie-breakers.
+- Coupons are admin-curated but require an explicit cart action. They apply after
+  automatic discounts, require a single cart currency, and check active state,
+  validity dates, minimum order and optional maximum discount.
+- Product APIs keep `price` as the base price and add `effective_price`,
+  `discount_amount`, `discount_percent` and a `promotion` summary. Cart APIs add
+  line-level discount fields and cart `discount`/`total` values.
+- Cart services own `apply_coupon`/`remove_coupon` and clear the coupon when the cart
+  becomes empty. Views stay thin; serializers render the pricing result.
+- Admin APIs (`/api/promotions/`, `/api/coupons/`) use `IsAdminRole`; the storefront
+  and admin portal consume the same public/admin pricing data as the API.
 
 ## Catalog request flow (Phase 2/3)
 

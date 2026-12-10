@@ -224,9 +224,19 @@ export default function WishlistPage() {
                           <StockBadge status={product.stock_status} />
                         </div>
                       </div>
-                      <p className="text-lg font-bold text-slate-900">
-                        {formatMoney(product.price, product.currency)}
-                      </p>
+                      <div className="text-right">
+                        <p className="text-lg font-bold text-slate-900">
+                          {formatMoney(
+                            product.effective_price ?? product.price,
+                            product.currency,
+                          )}
+                        </p>
+                        {Number(product.discount_amount) > 0 && (
+                          <p className="text-xs text-slate-400 line-through">
+                            {formatMoney(product.price, product.currency)}
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">

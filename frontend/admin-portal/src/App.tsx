@@ -6,6 +6,7 @@ import DashboardPage from "./pages/DashboardPage";
 import InventoryPage from "./pages/InventoryPage";
 import LoginPage from "./pages/LoginPage";
 import ProductsPage from "./pages/ProductsPage";
+import PromotionsPage from "./pages/PromotionsPage";
 import SellersPage from "./pages/SellersPage";
 import UnauthorizedPage from "./pages/UnauthorizedPage";
 
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/sellers" element={<SellersPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/inventory" element={<InventoryPage />} />
+        <Route path="/promotions" element={<PromotionsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
