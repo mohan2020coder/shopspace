@@ -301,6 +301,80 @@ applied, or a human-readable reason if a previously applied coupon no longer
 qualifies (for example after the cart drops below its minimum or becomes
 multi-currency). Coupons are cleared automatically when the cart becomes empty.
 
+## Orders
+
+Checkout turns the authenticated user's cart into an order inside one transaction.
+It commits the cart's held inventory, snapshots product/seller/pricing data onto
+order lines and clears the cart. Orders start `pending`.
+
+Statuses: `pending`, `confirmed`, `processing`, `shipped`, `delivered`, `cancelled`.
+Allowed transitions:
+
+```
+pending    → confirmed | cancelled
+confirmed  → processing | cancelled
+processing → shipped | cancelled
+shipped    → delivered
+delivered  → (terminal)
+cancelled  → (terminal)
+```
+
+### Customer
+
+- `POST /api/orders/checkout/` — create an order from the caller's non-empty,
+  single-currency cart:
+```json
+{
+  "shipping_name": "Ada Lovelace",
+  "shipping_phone": "9876543210",
+  "shipping_address1": "12 Analytical Engine Road",
+  "shipping_address2": "Flat 4B",
+  "shipping_city": "Bengaluru",
+  "shipping_state": "Karnataka",
+  "shipping_postal_code": "560001",
+  "shipping_country": "India",
+  "customer_note": "Leave at reception"
+}
+```
+  Returns `201` with the order. Empty carts, inactive products, mismatched
+  reservation/quantity and multi-currency carts return `400`.
+- `GET /api/orders/` — the caller's orders, newest first. Filters: `status`,
+  `q=<order number, name, email>`, `date_from=YYYY-MM-DD`, `date_to=YYYY-MM-DD`.
+- `GET /api/orders/{number}/` — order detail.
+- `POST /api/orders/{number}/cancel/` — body `{ "reason": "optional" }`. Allowed for
+  pending/confirmed/processing orders; restocks committed units and records the
+  cancelling user and reason.
+
+An order includes `number`, `status`, `currency`, `subtotal`, `discount_total`,
+`coupon_code`, `coupon_discount`, `shipping_total`, `total`, the shipping fields,
+`customer_note`, `customer` (`id`/`email`/names), `items`, `item_count`, `placed_at`,
+`updated_at`, `cancelled_at` and `cancellation_reason`. Each item contains snapshots:
+`product`, `seller`, `product_name`, `product_slug`, `sku`, `seller_name`,
+`image_url`, `currency`, `base_unit_price`, `unit_price`, `quantity`, `line_subtotal`,
+`discount_amount`, `line_total` and `promotion_name`. `product`/`seller` may become
+`null` if the catalog record is deleted; the snapshot fields remain.
+
+### Admin
+
+Requires an admin JWT. Same filters and serializer as the customer order endpoints.
+
+- `GET /api/admin/orders/` — every order.
+- `GET /api/admin/orders/{number}/` — order detail.
+- `POST /api/admin/orders/{number}/status/` — body `{ "status": "<status>" }`.
+  Enforces the transition table; cancellation restocks committed units.
+
+### Seller
+
+Requires an approved seller JWT. Sellers see orders that contain their own line
+items, but the response is scoped: `items` contains only that seller's lines and
+`item_count`/`seller_subtotal`/`seller_discount`/`seller_total` are seller-scoped.
+`can_manage_status` is `false` for mixed-seller orders, and status changes on those
+orders are blocked (`403`); otherwise sellers may apply valid transitions.
+
+- `GET /api/seller/orders/` — orders containing the caller's items, newest first.
+- `GET /api/seller/orders/{number}/` — seller-scoped order detail.
+- `POST /api/seller/orders/{number}/status/` — body `{ "status": "<status>" }`.
+
 ## Promotions and coupons
 
 Promotions and coupons are admin-managed. Product and cart pricing automatically

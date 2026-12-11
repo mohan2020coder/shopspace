@@ -47,7 +47,7 @@ Rules:
 `notifications`, `reporting`.
 
 `common`, `accounts`, `categories`, `brands`, `catalog`, `sellers`, `inventory`,
-`promotions`, `cart` and `wishlist` exist so far.
+`promotions`, `cart`, `wishlist` and `orders` exist so far.
 
 - `accounts` (Phase 1): email login, roles, profiles, JWT and email/password flows.
 - `categories` / `brands` / `catalog` (Phase 2): taxonomy and product data.
@@ -56,6 +56,8 @@ Rules:
 - `cart` / `wishlist` (Phase 6): per-user carts and saved products.
 - `promotions` (Phase 7): automatic product promotions, coupon codes and pricing
   helpers shared by catalog and cart.
+- `orders` (Phase 8): checkout, immutable order snapshots, status workflow,
+  cancellation/restock and customer/admin/seller order APIs.
 
 Other apps are added in their own phases.
 
@@ -146,8 +148,8 @@ User ──1:1──► Cart ──1:N──► CartItem ──N:1──► Prod
 - A cart may reference one coupon (`coupon_applied_at` records when it was added).
   Pricing is recalculated on every read, so line/total discounts always reflect the
   current product price, active promotions and coupon eligibility.
-- Checkout will convert cart reservations into order reservations in Phase 8; until
-  then reservations persist until the line is removed or the cart is cleared.
+- Checkout (Phase 8) commits cart reservations as sales in one transaction, creates
+  immutable order lines and clears the cart. Cancellation restocks committed units.
 
 ## Promotions and coupons (Phase 7)
 
@@ -176,6 +178,35 @@ Cart ──lines──► Product ──► best active promotion ──► effe
   becomes empty. Views stay thin; serializers render the pricing result.
 - Admin APIs (`/api/promotions/`, `/api/coupons/`) use `IsAdminRole`; the storefront
   and admin portal consume the same public/admin pricing data as the API.
+
+## Orders and checkout (Phase 8)
+
+```
+Cart ──checkout──► Order ──1:N──► OrderItem (immutable snapshots)
+                      │                 │
+                      │                 └── product/seller FKs are SET_NULL;
+                      │                     name/SKU/price/image stay on the line
+                      │
+                      └── status: pending → confirmed → processing → shipped
+                                  └──────────── cancelled ────────────► delivered
+```
+
+- `apps.orders.services.checkout` runs in `transaction.atomic`: it locks the cart and
+  its lines, revalidates active products, reservation/quantity agreement and
+  single-currency totals, commits held stock via `inventory.services`, creates the
+  order and lines, and clears the cart.
+- Orders store shipping details, coupon summary and money totals. Order lines copy
+  product name/slug/SKU, seller name, image, base/effective prices, discounts,
+  promotion name and committed `stock_quantity`, so catalog edits never rewrite
+  history.
+- `update_status` enforces the transition table. Cancelling restocks only committed
+  units through `return_stock`, records `cancelled_by`/`cancelled_at`/reason, and is
+  blocked once delivered.
+- Customer, admin and seller viewsets share thin views/selectors. Seller responses
+  are scoped to the caller's lines and totals; mixed-seller orders expose
+  `can_manage_status=false` and reject seller status changes.
+- Lists use `DefaultPagination` with status/search/date filters. Serializers render
+  snapshots read-only; no order write endpoint accepts prices, discounts or stock.
 
 ## Catalog request flow (Phase 2/3)
 

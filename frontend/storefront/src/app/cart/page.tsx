@@ -481,12 +481,25 @@ export default function CartPage() {
 
             <div className="mt-5 rounded-xl bg-slate-50 px-3.5 py-3 text-xs leading-5 text-slate-500">
               Stock is reserved for the items in your cart. Coupons apply after
-              automatic product discounts. Checkout will be added in the orders
-              phase.
+              automatic product discounts, and checkout converts the
+              reservation into a sale.
             </div>
+            {cart && cart.totals.length > 1 ? (
+              <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-700">
+                Checkout needs every item in the same currency. Remove items
+                from other currencies to continue.
+              </p>
+            ) : (
+              <Link
+                href="/checkout"
+                className="mt-4 block rounded-xl bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-brand-dark"
+              >
+                Proceed to checkout
+              </Link>
+            )}
             <Link
               href="/products"
-              className="mt-4 block rounded-xl bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-brand-dark"
+              className="mt-3 block text-center text-xs font-semibold text-slate-500 transition hover:text-brand"
             >
               Continue shopping
             </Link>

@@ -171,3 +171,55 @@ export interface Paginated<T> {
   previous: string | null;
   results: T[];
 }
+
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
+
+export interface OrderItem {
+  id: number;
+  product: number | null;
+  seller: number | null;
+  product_name: string;
+  product_slug: string;
+  sku: string;
+  seller_name: string;
+  image_url: string;
+  currency: string;
+  base_unit_price: string;
+  unit_price: string;
+  quantity: number;
+  line_subtotal: string;
+  discount_amount: string;
+  line_total: string;
+  promotion_name: string;
+}
+
+export interface SellerOrder {
+  number: string;
+  status: OrderStatus;
+  currency: string;
+  shipping_name: string;
+  shipping_phone: string;
+  shipping_address1: string;
+  shipping_address2: string;
+  shipping_city: string;
+  shipping_state: string;
+  shipping_postal_code: string;
+  shipping_country: string;
+  customer_note: string;
+  items: OrderItem[];
+  item_count: number;
+  seller_subtotal: string;
+  seller_discount: string;
+  seller_total: string;
+  can_manage_status: boolean;
+  placed_at: string;
+  updated_at: string;
+  cancelled_at: string | null;
+  cancellation_reason: string;
+}

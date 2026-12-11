@@ -11,6 +11,7 @@ const navItems = [
   { href: "/", label: "Home" },
   { href: "/products", label: "Products" },
   { href: "/sellers", label: "Stores" },
+  { href: "/orders", label: "Orders" },
 ];
 
 export function SiteHeader() {

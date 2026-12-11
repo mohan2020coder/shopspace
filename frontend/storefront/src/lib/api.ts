@@ -2,7 +2,11 @@ import { tokenStore } from "./token-store";
 import type {
   AuthSuccess,
   Cart,
+  CheckoutInput,
   LoginInput,
+  Order,
+  OrderStatus,
+  Paginated,
   PasswordResetConfirmInput,
   RegisterInput,
   UpdateProfileInput,
@@ -216,6 +220,37 @@ export const cartApi = {
   },
   async removeCoupon(): Promise<Cart> {
     return apiRequest<Cart>("/api/cart/coupon/", { method: "DELETE" });
+  },
+};
+
+export interface OrderListParams {
+  status?: OrderStatus;
+  page?: number;
+  page_size?: number;
+}
+
+export const ordersApi = {
+  async list(params: OrderListParams = {}): Promise<Paginated<Order>> {
+    const search = new URLSearchParams();
+    if (params.status) search.set("status", params.status);
+    search.set("page", String(params.page ?? 1));
+    search.set("page_size", String(params.page_size ?? 20));
+    return apiRequest<Paginated<Order>>(`/api/orders/?${search.toString()}`);
+  },
+  async get(number: string): Promise<Order> {
+    return apiRequest<Order>(`/api/orders/${encodeURIComponent(number)}/`);
+  },
+  async checkout(input: CheckoutInput): Promise<Order> {
+    return apiRequest<Order>("/api/orders/checkout/", {
+      method: "POST",
+      body: input,
+    });
+  },
+  async cancel(number: string, reason = ""): Promise<Order> {
+    return apiRequest<Order>(
+      `/api/orders/${encodeURIComponent(number)}/cancel/`,
+      { method: "POST", body: { reason } },
+    );
   },
 };
 

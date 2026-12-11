@@ -251,9 +251,9 @@ Key rules:
 - `cart.coupon_id` is `SET_NULL`; `coupon_applied_at` records when the customer
   applied it. Cart services clear both fields when the cart becomes empty, and a
   coupon that no longer qualifies is reported through `coupon_message`.
-- There is no price snapshot yet: cart responses calculate line totals from the
-  current product price, active promotions and the applied coupon. Checkout/order
-  tables add immutable price and product-name snapshots in Phase 8.
+- Cart responses calculate totals from the current product price, active promotions
+  and the applied coupon. Checkout copies those values onto immutable order lines
+  (Phase 8); later catalog/promotion changes do not rewrite order history.
 
 ## Phase 7 tables
 
@@ -321,9 +321,90 @@ Key rules:
 - Indexes cover `(is_active, starts_at, ends_at)` and `(scope, is_active)` for
   promotion lookups, plus the unique coupon code.
 
-Product/variant/listing, orders/order-items with price snapshots,
-payments/payment-transactions, refunds, commissions and settlements are designed
-in the phases that introduce them. See `docs/architecture.md` and each phase note.
+## Phase 8 tables
+
+Orders and immutable line snapshots. Checkout commits cart reservations and copies
+product/seller/pricing data onto each line so catalog edits never rewrite history.
+
+```mermaid
+erDiagram
+    ORDER {
+        bigint id PK
+        string number UK
+        bigint user_id FK
+        string status
+        string currency
+        decimal subtotal
+        decimal discount_total
+        string coupon_code
+        decimal coupon_discount
+        decimal shipping_total
+        decimal total
+        string shipping_name
+        string shipping_phone
+        string shipping_address1
+        string shipping_address2
+        string shipping_city
+        string shipping_state
+        string shipping_postal_code
+        string shipping_country
+        text customer_note
+        datetime placed_at
+        datetime updated_at
+        datetime cancelled_at
+        bigint cancelled_by_id FK
+        string cancellation_reason
+    }
+    ORDER_ITEM {
+        bigint id PK
+        bigint order_id FK
+        bigint product_id FK
+        bigint seller_id FK
+        string product_name
+        string product_slug
+        string sku
+        string seller_name
+        string image_url
+        string currency
+        decimal base_unit_price
+        decimal unit_price
+        int quantity
+        decimal line_subtotal
+        decimal discount_amount
+        decimal line_total
+        string promotion_name
+        int stock_quantity
+    }
+    USER ||--o{ ORDER : "places"
+    USER ||--o{ ORDER : "cancels"
+    ORDER ||--o{ ORDER_ITEM : "contains"
+    PRODUCT ||--o{ ORDER_ITEM : "snapshot of"
+    USER ||--o{ ORDER_ITEM : "sold by"
+```
+
+Key rules:
+
+- `order.number` is unique and generated as `SS-YYYYMMDD-XXXXXX`; `user` cascades
+  on delete, while `cancelled_by` is `SET_NULL` so cancellation history survives.
+- Check constraints keep every money total non-negative and enforce
+  `coupon_discount <= discount_total`. Indexes cover `(user, -placed_at)` and
+  `(status, -placed_at)`.
+- `order_item` cascades with the order. `product` and `seller` are `SET_NULL`:
+  removing a catalog record or seller account keeps the line and its name/SKU/price
+  snapshots. `stock_quantity` records how many units this line committed so
+  cancellation restocks exactly those units.
+- Line prices are snapshots of the checkout-time calculation (`base_unit_price`,
+  `unit_price`, `line_subtotal`, `discount_amount`, `line_total`) plus the applied
+  automatic `promotion_name`; no order write endpoint accepts client pricing.
+- Status transitions are enforced by `orders.services.update_status`: pending →
+  confirmed/cancelled, confirmed → processing/cancelled, processing →
+  shipped/cancelled, shipped → delivered. Delivered and cancelled are terminal.
+- Order rows store the applied `coupon_code`/`coupon_discount` for reporting; the
+  coupon FK is not retained, so deleting a coupon never alters order history.
+
+Product/variant/listing, payments/payment-transactions, refunds, commissions and
+settlements are designed in the phases that introduce them. See
+`docs/architecture.md` and each phase note.
 
 ## Conventions
 

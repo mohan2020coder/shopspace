@@ -3,7 +3,14 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { initials } from "./ui";
 
-type IconName = "dashboard" | "store" | "catalog" | "inventory" | "promotions" | "logout";
+type IconName =
+  | "dashboard"
+  | "orders"
+  | "store"
+  | "catalog"
+  | "inventory"
+  | "promotions"
+  | "logout";
 
 function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
   const common = {
@@ -20,6 +27,14 @@ function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: str
       <svg {...common}>
         <path d="M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9Z" strokeLinejoin="round" />
         <path d="M3 9l1.6-4.4A1 1 0 0 1 5.5 4h13a1 1 0 0 1 .9.6L21 9M9 20v-5h6v5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (name === "orders") {
+    return (
+      <svg {...common}>
+        <path d="M5 8h14l-1 12H6L5 8Z" strokeLinejoin="round" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2M9 13h6" strokeLinecap="round" />
       </svg>
     );
   }
@@ -68,6 +83,7 @@ function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: str
 
 const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Dashboard", icon: "dashboard", end: true },
+  { to: "/orders", label: "Orders", icon: "orders" },
   { to: "/sellers", label: "Sellers", icon: "store" },
   { to: "/products", label: "Catalog", icon: "catalog" },
   { to: "/inventory", label: "Inventory", icon: "inventory" },

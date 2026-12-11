@@ -12,7 +12,7 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 5 | Customer Storefront | ✅ |
 | 6 | Shopping Cart and Wishlist | ✅ |
 | 7 | Promotions and Discounts | ✅ |
-| 8 | Checkout and Order Management | ⬜ |
+| 8 | Checkout and Order Management | ✅ |
 | 9 | Payment Gateway | ⬜ |
 | 10 | Shipping and Delivery | ⬜ |
 | 11 | Returns and Refunds | ⬜ |
@@ -211,6 +211,43 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
       cleaned up; fixed coupon applied/removed on an authenticated cart
 - [x] Reviewed and approved by owner → Phase 8 unblocked
 
+## Phase 8 checklist
+
+- [x] New `orders` app registered and migrated (`Order`, `OrderItem`)
+- [x] Checkout converts the signed-in user's cart into an immutable order inside
+      one transaction, snapshots product/seller/pricing data and clears the cart
+- [x] Checkout revalidates active products, cart reservations and single-currency
+      totals; stock is committed through the inventory services
+- [x] Order numbers (`SS-YYYYMMDD-XXXXXX`), status workflow and DB constraints for
+      non-negative money totals
+- [x] Status transitions: `pending` → `confirmed`/`cancelled`, `confirmed` →
+      `processing`/`cancelled`, `processing` → `shipped`/`cancelled`, `shipped` →
+      `delivered`; `delivered` and `cancelled` are terminal
+- [x] Cancellation restocks only the units a line actually committed, records the
+      actor/reason, and is blocked for delivered orders
+- [x] Customer API: `GET /api/orders/`, `GET /api/orders/{number}/`,
+      `POST /api/orders/checkout/`, `POST /api/orders/{number}/cancel/`
+- [x] Admin API: `GET /api/admin/orders/`, `GET /api/admin/orders/{number}/`,
+      `POST /api/admin/orders/{number}/status/`
+- [x] Seller API: `GET /api/seller/orders/`, `GET /api/seller/orders/{number}/`,
+      `POST /api/seller/orders/{number}/status/`; sellers see only their own line
+      items and cannot manage mixed-seller orders
+- [x] Order list filters: `status`, `search`, `date_from`, `date_to`; paginated
+- [x] Storefront: checkout form at `/checkout`, order history at `/orders` and order
+      detail at `/orders/{number}`, plus cart checkout CTA and header Orders link
+- [x] Admin portal: `/orders` list/detail with status filters, search, stats and
+      status actions
+- [x] Seller portal: `/orders` list/detail with seller-only items, revenue summary
+      and status actions
+- [x] Backend tests: 8 new (117 total) covering checkout snapshots, stock commit,
+      auth/empty-cart/multi-currency errors, permissions, seller scoping, status
+      transitions and list filters
+- [x] Full backend suite: 117 passing; `manage.py check` clean
+- [x] Storefront `next lint` and production `next build` pass; admin and seller
+      portals typecheck and production build pass
+- [x] Live smoke: customer checked out 1 unit, seller confirmed it, admin moved it to
+      processing, customer cancelled it and stock returned to 30 units/30 available
+
 ## Known issues / notes
 
 - MinIO image registry is unreachable in this environment; `minio` is behind the
@@ -237,13 +274,17 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
   services (`reserve_stock` / `release_stock`); cart flows now drive reservations,
   and there is still no public endpoint to set reservations directly.
 - Carts and wishlists require a signed-in user; guest carts are not implemented.
-  Checkout, price snapshots and order creation arrive in Phase 8, so the cart page
-  intentionally has no checkout button yet.
-- Cart lines hold inventory reservations until removed, cleared, or converted by a
-  future checkout flow. A reservation-expiry job is deferred to background jobs.
+  Signed-in customers can check out a single-currency cart from `/checkout`.
+- Cart lines hold inventory reservations until removed, cleared, or committed by
+  checkout. A reservation-expiry job is deferred to background jobs.
+- Orders are created without payment processing (`shipping_total` is `0` for now).
+  Payment, shipping charges and delivery lifecycle arrive in Phases 9-10.
 - Automatic promotions do not stack: each product receives the best single active
   promotion. `price` remains the base price; clients should display `effective_price`.
 - Promotions and coupons are admin-managed only. Coupon codes are cart-level, accept
-  one currency at a time and are not restricted per seller.
-- Checkout still arrives in Phase 8; cart promotion/coupon totals are calculated on
-  read and are not yet snapshotted onto order lines.
+  one currency at a time and are not restricted per seller. Checkout snapshots the
+  applied coupon code/amount and line prices onto the order so later catalog or
+  promotion changes do not rewrite order history.
+- Delivery tracking, payment capture, shipping charges and automated cancellation
+  restock reporting are deferred to later phases; cancellation already restocks
+  committed units.

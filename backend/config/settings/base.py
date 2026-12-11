@@ -53,6 +53,7 @@ LOCAL_APPS = [
     "apps.cart",
     "apps.wishlist",
     "apps.promotions",
+    "apps.orders",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

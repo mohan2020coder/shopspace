@@ -101,6 +101,24 @@
 - Pricing uses `Decimal` with `ROUND_HALF_UP` quantization; totals are recalculated
   from current data on every read rather than trusting client input.
 
+## Phase 8 — Checkout and orders
+
+- Checkout is authenticated and operates only on the caller's cart; it is atomic,
+  locks the cart/lines, and revalidates product status, reservation/quantity
+  agreement and single-currency totals before creating an order.
+- Order writes accept only shipping details, cancellation reason and status changes.
+  Prices, discounts, product/seller names and stock quantities are copied
+  server-side into immutable snapshots; clients cannot submit or alter them.
+- Customers can read and cancel only their own orders. Admin endpoints require an
+  admin role. Seller endpoints require an approved seller and scope both reads and
+  writes to orders containing that seller's lines; mixed-seller orders cannot be
+  advanced by a seller (`can_manage_status=false`).
+- The status transition table is enforced server-side for every caller. Cancellation
+  restocks only the `stock_quantity` committed by each line, records
+  `cancelled_by`/time/reason, and is rejected once an order is delivered.
+- Order lists are paginated and filterable; serializers are read-only, so there is no
+  endpoint to edit an existing order's totals or line items.
+
 ## Standing rules
 
 - Authorization is enforced on the backend; frontend guards are UX only.
@@ -113,5 +131,6 @@
 
 Webhook signature verification and idempotency (Phase 9), rate limiting, audit logs,
 HttpOnly-cookie token storage, file-upload validation and dependency scanning
-(Phase 18). Seller object-level permissions landed in Phase 3 and now cover
-inventory; keep extending the same queryset + ownership-check pattern for orders.
+(Phase 18). Seller object-level permissions landed in Phase 3, cover inventory and
+seller order scoping in Phase 8, and should keep using the same queryset +
+ownership-check pattern.

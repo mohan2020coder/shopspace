@@ -1,5 +1,6 @@
 import { tokenStore } from "./token-store";
 import type {
+  AdminOrder,
   AdminProduct,
   AuthSuccess,
   BrandOption,
@@ -10,6 +11,7 @@ import type {
   InventoryAdjustment,
   InventoryUpdate,
   LoginInput,
+  OrderStatus,
   Paginated,
   ProductStatus,
   Promotion,
@@ -254,6 +256,38 @@ export const promotionsApi = {
     return apiRequest<void>(`/api/promotions/${slug}/`, {
       method: "DELETE",
     });
+  },
+};
+
+export interface OrderListParams {
+  q?: string;
+  status?: OrderStatus;
+  page?: number;
+  page_size?: number;
+}
+
+export const ordersApi = {
+  async list(params: OrderListParams = {}): Promise<Paginated<AdminOrder>> {
+    const search = new URLSearchParams();
+    if (params.q?.trim()) search.set("q", params.q.trim());
+    if (params.status) search.set("status", params.status);
+    search.set("page", String(params.page ?? 1));
+    search.set("page_size", String(params.page_size ?? 20));
+    search.set("ordering", "-placed_at");
+    return apiRequest<Paginated<AdminOrder>>(
+      `/api/admin/orders/?${search.toString()}`,
+    );
+  },
+  async get(number: string): Promise<AdminOrder> {
+    return apiRequest<AdminOrder>(
+      `/api/admin/orders/${encodeURIComponent(number)}/`,
+    );
+  },
+  async setStatus(number: string, status: OrderStatus): Promise<AdminOrder> {
+    return apiRequest<AdminOrder>(
+      `/api/admin/orders/${encodeURIComponent(number)}/status/`,
+      { method: "POST", body: { status } },
+    );
   },
 };
 

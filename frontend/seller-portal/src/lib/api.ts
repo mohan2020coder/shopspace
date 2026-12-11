@@ -7,9 +7,11 @@ import type {
   InventoryAdjustment,
   InventoryUpdate,
   LoginInput,
+  OrderStatus,
   Paginated,
   Product,
   ProductInput,
+  SellerOrder,
   SellerProfile,
   SellerStoreInput,
   User,
@@ -198,6 +200,40 @@ export const catalogApi = {
   },
   async brands(): Promise<BrandOption[]> {
     return apiRequest<BrandOption[]>("/api/brands/", {}, { auth: false });
+  },
+};
+
+export interface SellerOrderListParams {
+  q?: string;
+  status?: OrderStatus;
+  page?: number;
+  page_size?: number;
+}
+
+export const ordersApi = {
+  async list(
+    params: SellerOrderListParams = {},
+  ): Promise<Paginated<SellerOrder>> {
+    const search = new URLSearchParams();
+    if (params.q?.trim()) search.set("q", params.q.trim());
+    if (params.status) search.set("status", params.status);
+    search.set("page", String(params.page ?? 1));
+    search.set("page_size", String(params.page_size ?? 20));
+    search.set("ordering", "-placed_at");
+    return apiRequest<Paginated<SellerOrder>>(
+      `/api/seller/orders/?${search.toString()}`,
+    );
+  },
+  async get(number: string): Promise<SellerOrder> {
+    return apiRequest<SellerOrder>(
+      `/api/seller/orders/${encodeURIComponent(number)}/`,
+    );
+  },
+  async setStatus(number: string, status: OrderStatus): Promise<SellerOrder> {
+    return apiRequest<SellerOrder>(
+      `/api/seller/orders/${encodeURIComponent(number)}/status/`,
+      { method: "POST", body: { status } },
+    );
   },
 };
 

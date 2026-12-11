@@ -121,8 +121,8 @@ Frontends read `.env.local` (Next) / `.env.development` (Vite).
 
 - Sign in to the storefront, then add products from cards or the product detail page.
 - Cart: http://localhost:3000/cart. Quantity changes, removals and clearing release
-  the corresponding inventory reservations. The cart shows per-currency subtotals
-  but deliberately has no checkout button until Phase 8.
+  the corresponding inventory reservations. A single-currency cart shows a Checkout
+  button; mixed-currency carts must be reduced to one currency first.
 - Wishlist: http://localhost:3000/wishlist. Adds are idempotent and scoped to the
   signed-in user.
 - API (auth required): `GET/DELETE /api/cart/`, `POST /api/cart/items/`,
@@ -152,6 +152,27 @@ Frontends read `.env.local` (Next) / `.env.development` (Vite).
 - Quick check: create a percentage promotion for the headphones product in the admin
   portal, reload the storefront product page to see the sale price, then create a
   fixed coupon and apply it as `customer@shopsphere.test` in the cart.
+
+## Checkout and orders (Phase 8)
+
+- Storefront checkout: http://localhost:3000/checkout (`customer@shopsphere.test` /
+  `Password123!`). Add an in-stock product to the cart, open the cart, click
+  Checkout, fill shipping details and place the order. The cart's reservations are
+  committed as sales and the cart is emptied.
+- Order history: http://localhost:3000/orders and
+  http://localhost:3000/orders/{number}. Cancel is available while the order is
+  pending, confirmed or processing; cancellation restocks committed units.
+- Seller portal: http://localhost:5173/orders (`seller@shopsphere.test`). The seller
+  sees only their lines and seller totals, and can advance orders they solely own.
+- Admin portal: http://localhost:5174/orders (`admin@shopsphere.test`). Admins see all
+  orders, filter/search, inspect items and apply any valid status transition.
+- API (auth required): `GET /api/orders/`, `GET /api/orders/{number}/`,
+  `POST /api/orders/checkout/`, `POST /api/orders/{number}/cancel/`. Admin endpoints:
+  `/api/admin/orders/`; seller endpoints: `/api/seller/orders/`; status changes are
+  `POST .../{number}/status/` with `{ "status": "confirmed" }`.
+- Quick check: place an order, confirm it in the seller portal, move it to processing
+  in the admin portal, then cancel it in the storefront and verify the product's
+  `available_quantity` returns to its previous value.
 
 ## Optional MinIO (media, later phases)
 

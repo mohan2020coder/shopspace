@@ -181,6 +181,39 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
 - Live smoke: an admin promotion changed a product's effective price; a fixed
   coupon applied and was removed on an authenticated cart; smoke data was cleaned up.
 
+### Added — Phase 8: Checkout and Order Management
+- New `orders` app with `Order` and `OrderItem` models and migration. Orders carry a
+  human-friendly `number`, customer, status, currency, money totals, shipping
+  address/contact, coupon summary, cancellation metadata and timestamps.
+- Order lines are immutable snapshots: product name/slug/SKU, seller name, image,
+  base/effective unit price, quantity, line totals, promotion name and committed
+  stock quantity. Deleting a product does not rewrite existing order lines.
+- Checkout (`POST /api/orders/checkout/`) is one transaction: it locks the cart and
+  lines, revalidates active products, reservation/quantity agreement and a
+  single-currency total, commits held stock through `inventory.services`, creates the
+  order/lines and clears the cart. Orders start `pending`.
+- Status workflow: `pending` → `confirmed`/`cancelled`, `confirmed` →
+  `processing`/`cancelled`, `processing` → `shipped`/`cancelled`, `shipped` →
+  `delivered`; delivered and cancelled are terminal. Cancellation restocks only the
+  units a line committed and records actor, time and reason.
+- Customer API: list/detail/cancel under `/api/orders/`; admin API under
+  `/api/admin/orders/`; seller API under `/api/seller/orders/` with seller-only line
+  items, seller totals, and blocked status changes on mixed-seller orders. Lists are
+  paginated and filterable by status/search/date.
+- Default pagination added to all order viewsets; fixed cart locking for checkout by
+  removing a nullable `coupon` join from `select_for_update`.
+- Storefront: `/checkout` form, `/orders` history, `/orders/{number}` detail with
+  status badges, cancellation and a cart checkout CTA plus Orders navigation.
+- Admin portal: `/orders` list/detail with stats, filters, search and status actions.
+- Seller portal: `/orders` list/detail with revenue summary, seller-only items and
+  status actions.
+- Tests: 8 new order tests (117 total) covering checkout snapshots/stock commit,
+  auth/empty/multi-currency/inactive-product errors, customer/admin/seller scoping,
+  permissions, status transitions and list filters. Full backend suite,
+  `manage.py check`, storefront lint/build and both portal typecheck/build pass.
+- Live smoke: customer checked out 1 unit, seller confirmed, admin moved it to
+  processing, and customer cancellation returned stock to 30 units/30 available.
+
 ### Changed — Featured product curation
 - `is_featured` is now admin-managed. Sellers cannot feature their own products:
   creates force the flag off and seller updates preserve the admin-set value.

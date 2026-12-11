@@ -33,7 +33,7 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phases 0–7 are complete. Phase 8 (checkout and order management) is next.
+Phases 0–8 are complete. Phase 9 (payment gateway) is next.
 
 ### Test accounts (development only)
 
@@ -83,8 +83,7 @@ in development; manage data in the Django admin at http://localhost:8000/admin/.
 - API (auth required): `GET/DELETE /api/cart/`, `POST /api/cart/items/`,
   `PATCH/DELETE /api/cart/items/{item_id}/`,
   `GET/POST /api/wishlist/`, `DELETE /api/wishlist/{product_slug}/`.
-- Checkout is intentionally not part of this phase; order creation and price
-  snapshots arrive in Phase 8.
+- Checkout is available from the cart once the cart contains a single currency.
 
 ### Promotions and discounts (Phase 7)
 
@@ -103,6 +102,26 @@ in development; manage data in the Django admin at http://localhost:8000/admin/.
 - Product API keeps `price` as the base list price and adds `effective_price`,
   `discount_amount`, `discount_percent` and `promotion`.
 
+### Checkout and orders (Phase 8)
+
+- Storefront checkout: http://localhost:3000/checkout. Sign in as
+  `customer@shopsphere.test`, add a single-currency cart, enter shipping details and
+  place the order. The cart's stock reservations become committed sales.
+- Order history: http://localhost:3000/orders and
+  http://localhost:3000/orders/{number}. Customers can view totals, snapshotted line
+  items and cancel orders while they are `pending`, `confirmed` or `processing`.
+- Seller portal: http://localhost:5173/orders. Sellers see only their line items,
+  seller subtotal/discount/total, and can advance their own orders through
+  `confirmed`, `processing`, `shipped` and `delivered`.
+- Admin portal: http://localhost:5174/orders. Admins see every order, search/filter
+  by status or date, and can apply any valid status transition.
+- API (auth required): `GET /api/orders/`, `GET /api/orders/{number}/`,
+  `POST /api/orders/checkout/`, `POST /api/orders/{number}/cancel/`; admin:
+  `/api/admin/orders/...`; seller: `/api/seller/orders/...`.
+- Order lines snapshot product name, SKU, seller, image, promotion and prices, so
+  later catalog or promotion changes never rewrite history. Cancellation restocks
+  committed units. Payment and shipping charges arrive in Phases 9-10.
+
 ### Inventory management (Phase 4)
 
 - Seller portal inventory page (http://localhost:5173/inventory): stock settings,
@@ -112,5 +131,5 @@ in development; manage data in the Django admin at http://localhost:8000/admin/.
 - API: `GET /api/inventory/`, `GET/PATCH /api/inventory/{product_slug}/`,
   `POST /api/inventory/{product_slug}/adjust/`. Stock rows are auto-created with
   products (0 units); product responses include `stock_status` and
-  `available_quantity`. Cart items now hold reservations through the inventory
-  services; checkout will convert them into order reservations.
+  `available_quantity`. Cart items reserve stock through the inventory services;
+  checkout commits those reservations as sales and cancellation restocks them.

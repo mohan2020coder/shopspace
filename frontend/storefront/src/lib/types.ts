@@ -207,3 +207,78 @@ export interface Paginated<T> {
   previous: string | null;
   results: T[];
 }
+
+export type OrderStatus =
+  | "pending"
+  | "confirmed"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
+
+export interface OrderItem {
+  id: number;
+  product: number | null;
+  seller: number | null;
+  product_name: string;
+  product_slug: string;
+  sku: string;
+  seller_name: string;
+  image_url: string;
+  currency: string;
+  base_unit_price: string;
+  unit_price: string;
+  quantity: number;
+  line_subtotal: string;
+  discount_amount: string;
+  line_total: string;
+  promotion_name: string;
+}
+
+export interface OrderCustomer {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+}
+
+export interface Order {
+  id: number;
+  number: string;
+  status: OrderStatus;
+  customer: OrderCustomer;
+  currency: string;
+  subtotal: string;
+  discount_total: string;
+  coupon_code: string;
+  coupon_discount: string;
+  shipping_total: string;
+  total: string;
+  shipping_name: string;
+  shipping_phone: string;
+  shipping_address1: string;
+  shipping_address2: string;
+  shipping_city: string;
+  shipping_state: string;
+  shipping_postal_code: string;
+  shipping_country: string;
+  customer_note: string;
+  items: OrderItem[];
+  item_count: number;
+  placed_at: string;
+  updated_at: string;
+  cancelled_at: string | null;
+  cancellation_reason: string;
+}
+
+export interface CheckoutInput {
+  shipping_name: string;
+  shipping_phone: string;
+  shipping_address1: string;
+  shipping_address2?: string;
+  shipping_city: string;
+  shipping_state: string;
+  shipping_postal_code: string;
+  shipping_country?: string;
+  customer_note?: string;
+}

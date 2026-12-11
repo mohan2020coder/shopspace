@@ -214,3 +214,85 @@ def release_stock(
         user=user,
     )
     return inventory
+
+
+@transaction.atomic
+def commit_sale(
+    inventory: Inventory,
+    quantity: int,
+    *,
+    user=None,
+    note: str = "",
+) -> Inventory:
+    """Convert held cart reservations into a completed sale.
+
+    On-hand stock is reduced only by the units actually available; backordered
+    units release their reservation without taking on-hand stock negative.
+    Untracked products simply release any stale reservation.
+    """
+    quantity = int(quantity)
+    if quantity <= 0:
+        raise ValidationError({"quantity": "Sell at least one unit."})
+
+    inventory = _lock(inventory)
+    if inventory.reserved_quantity < quantity:
+        raise ValidationError(
+            {
+                "quantity": (
+                    "Cannot sell more than the reserved quantity "
+                    f"({inventory.reserved_quantity})."
+                )
+            }
+        )
+
+    if not inventory.track_inventory:
+        inventory.reserved_quantity -= quantity
+        inventory.save()
+        _record(
+            inventory,
+            StockMovement.MovementType.RELEASE,
+            reserved_delta=-quantity,
+            note=note,
+            user=user,
+        )
+        return inventory
+
+    sold_from_stock = min(quantity, inventory.quantity)
+    inventory.quantity -= sold_from_stock
+    inventory.reserved_quantity -= quantity
+    inventory.save()
+    _record(
+        inventory,
+        StockMovement.MovementType.SALE,
+        quantity_delta=-sold_from_stock,
+        reserved_delta=-quantity,
+        note=note,
+        user=user,
+    )
+    return inventory
+
+
+@transaction.atomic
+def return_stock(
+    inventory: Inventory,
+    quantity: int,
+    *,
+    user=None,
+    note: str = "",
+) -> Inventory:
+    """Put previously sold units back on hand after a cancellation."""
+    quantity = int(quantity)
+    if quantity <= 0:
+        raise ValidationError({"quantity": "Return at least one unit."})
+
+    inventory = _lock(inventory)
+    inventory.quantity += quantity
+    inventory.save()
+    _record(
+        inventory,
+        StockMovement.MovementType.RETURN,
+        quantity_delta=quantity,
+        note=note,
+        user=user,
+    )
+    return inventory
