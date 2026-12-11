@@ -345,10 +345,10 @@ cancelled  → (terminal)
   pending/confirmed/processing orders; restocks committed units and records the
   cancelling user and reason.
 
-An order includes `number`, `status`, `currency`, `subtotal`, `discount_total`,
+An order includes `number`, `status`, `payment_status`, `currency`, `subtotal`, `discount_total`,
 `coupon_code`, `coupon_discount`, `shipping_total`, `total`, the shipping fields,
 `customer_note`, `customer` (`id`/`email`/names), `items`, `item_count`, `placed_at`,
-`updated_at`, `cancelled_at` and `cancellation_reason`. Each item contains snapshots:
+`paid_at`, `updated_at`, `cancelled_at` and `cancellation_reason`. Each item contains snapshots:
 `product`, `seller`, `product_name`, `product_slug`, `sku`, `seller_name`,
 `image_url`, `currency`, `base_unit_price`, `unit_price`, `quantity`, `line_subtotal`,
 `discount_amount`, `line_total` and `promotion_name`. `product`/`seller` may become
@@ -426,6 +426,56 @@ can be saved once; adding an already-saved product is idempotent.
 - `POST /api/wishlist/` — body `{ "product": "<product slug>" }`. Returns `201` when
   newly saved, `200` when it already existed. Inactive products return `400`.
 - `DELETE /api/wishlist/{product_slug}/` — remove one saved product. `204`.
+
+## Payments
+
+Payments use a provider abstraction. Local development runs `sandbox`, which
+mirrors the create-intent + signed-webhook flow of a live gateway without moving
+money. The order price is always read on the server; clients cannot send an amount.
+
+Payment attempt statuses: `created`, `paid`, `failed`, `cancelled`, `refunded`.
+Order payment statuses: `unpaid`, `pending`, `paid`, `failed`, `refunded`.
+Online payment is allowed only for `pending`/`confirmed` orders. A successful
+payment moves a `pending` order to `confirmed` and sets `paid_at`.
+
+### Customer
+
+- `POST /api/payments/orders/{order_number}/` - create (or reuse an open) payment
+  attempt for the caller's payable order. Returns `201` with the attempt.
+- `GET /api/payments/orders/{order_number}/` - the caller's attempts for an order,
+  newest first.
+- `GET /api/payments/{reference}/` - payment detail; owners and admins only.
+- `POST /api/payments/{reference}/sandbox/` - sandbox-only completion:
+```json
+{ "outcome": "success" }
+```
+  Use `failure` to simulate a declined payment. The server builds and signs the
+  same webhook event a provider would send, then processes it through the normal
+  idempotent path. Disabled when `PAYMENT_SANDBOX_ENABLED` is off.
+
+A payment includes `reference`, `order_number`, `provider`, `provider_order_id`,
+`provider_payment_id`, `amount`, `currency`, `status`, `method`, `failure_code`,
+`failure_message`, `checkout`, `created_at`, `updated_at`, `paid_at`, `failed_at`
+and `cancelled_at`. `checkout` is provider-specific; the sandbox uses
+`{ "mode": "sandbox", "reference": "...", "provider": "sandbox" }`.
+
+### Webhooks
+
+- `POST /api/payments/webhooks/{provider}/` - provider callback. The raw request
+  body must be signed with HMAC-SHA256 using `PAYMENT_WEBHOOK_SECRET`; the signature
+  is read from `PAYMENT_WEBHOOK_HEADER` (default `X-Payment-Signature`).
+  Invalid signatures return `401`. The event ID is unique per provider, so
+  replays return `{ "status": "ignored" }` and do not change state. Amount or
+  currency mismatches are recorded as ignored events.
+
+### Admin
+
+Requires an admin JWT.
+
+- `GET /api/admin/payments/` - all attempts. Filters: `status`, `provider`,
+  `q=<reference, order number, email, payment id>`, `ordering`.
+- `GET /api/admin/payments/{reference}/` - attempt detail with customer and order
+  status.
 
 ## Conventions
 

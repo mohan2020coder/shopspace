@@ -54,6 +54,18 @@ docker compose down -v          # also deletes DB + node_modules volumes
 Backend reads `backend/.env` (git-ignored; see `backend/.env.example`).
 Frontends read `.env.local` (Next) / `.env.development` (Vite).
 
+Payments (Phase 9):
+
+```dotenv
+PAYMENT_PROVIDER=sandbox
+PAYMENT_WEBHOOK_SECRET=replace-with-a-long-random-webhook-secret
+PAYMENT_WEBHOOK_HEADER=X-Payment-Signature
+PAYMENT_SANDBOX_ENABLED=True
+```
+
+Use the sandbox flow locally. Production forces `PAYMENT_SANDBOX_ENABLED=False`
+and requires `PAYMENT_WEBHOOK_SECRET`; no live provider is configured yet.
+
 ## Authentication (Phase 1)
 
 - Customers register at http://localhost:3000/register.

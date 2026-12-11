@@ -119,6 +119,25 @@
 - Order lists are paginated and filterable; serializers are read-only, so there is no
   endpoint to edit an existing order's totals or line items.
 
+## Phase 9 - Payments
+
+- Amounts and currency are always taken from the stored order on the server; the
+  client cannot submit or influence what is charged.
+- Payment creation is owner-scoped, limited to `pending`/`confirmed` orders, and
+  reuses an open attempt rather than creating duplicates.
+- Provider webhooks are authenticated with HMAC-SHA256 over the raw request body
+  using `PAYMENT_WEBHOOK_SECRET`; invalid signatures are rejected with `401` before
+  any state is read or written.
+- `PaymentEvent` has a unique `(provider, event_id)` constraint, making webhook
+  processing idempotent. Replays and mismatched amount/currency events are recorded
+  as ignored and cannot mark an order paid.
+- State changes (payment + order paid status) happen inside `transaction.atomic`
+  with row locks, so concurrent webhooks cannot double-confirm an order.
+- The sandbox completion endpoint is disabled unless `PAYMENT_SANDBOX_ENABLED` is
+  true, and production settings force it off. Production also requires an explicit
+  webhook secret.
+- No card data is collected or stored; the sandbox sends only an outcome.
+
 ## Standing rules
 
 - Authorization is enforced on the backend; frontend guards are UX only.
@@ -129,8 +148,8 @@
 
 ## Roadmap
 
-Webhook signature verification and idempotency (Phase 9), rate limiting, audit logs,
-HttpOnly-cookie token storage, file-upload validation and dependency scanning
-(Phase 18). Seller object-level permissions landed in Phase 3, cover inventory and
+Rate limiting, audit logs, HttpOnly-cookie token storage, file-upload validation and
+dependency scanning (Phase 18). Live-provider onboarding must keep the Phase 9
+signature + idempotency pattern. Seller object-level permissions landed in Phase 3, cover inventory and
 seller order scoping in Phase 8, and should keep using the same queryset +
 ownership-check pattern.

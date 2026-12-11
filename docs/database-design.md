@@ -333,6 +333,7 @@ erDiagram
         string number UK
         bigint user_id FK
         string status
+        string payment_status
         string currency
         decimal subtotal
         decimal discount_total
@@ -350,6 +351,7 @@ erDiagram
         string shipping_country
         text customer_note
         datetime placed_at
+        datetime paid_at
         datetime updated_at
         datetime cancelled_at
         bigint cancelled_by_id FK
@@ -402,9 +404,70 @@ Key rules:
 - Order rows store the applied `coupon_code`/`coupon_discount` for reporting; the
   coupon FK is not retained, so deleting a coupon never alters order history.
 
-Product/variant/listing, payments/payment-transactions, refunds, commissions and
-settlements are designed in the phases that introduce them. See
-`docs/architecture.md` and each phase note.
+## Phase 9 tables
+
+Payment attempts plus an idempotent webhook ledger. Attempts reference the order
+and always carry the server-priced amount; events are stored before they can
+change payment or order state.
+
+```mermaid
+erDiagram
+    PAYMENT {
+        bigint id PK
+        bigint order_id FK
+        string reference UK
+        string provider
+        string provider_order_id
+        string provider_payment_id
+        decimal amount
+        string currency
+        string status
+        string method
+        string failure_code
+        string failure_message
+        jsonb checkout_payload
+        datetime created_at
+        datetime updated_at
+        datetime paid_at
+        datetime failed_at
+        datetime cancelled_at
+    }
+    PAYMENT_EVENT {
+        bigint id PK
+        bigint payment_id FK
+        string provider
+        string event_id
+        string event_type
+        jsonb payload
+        string status
+        datetime created_at
+        datetime processed_at
+    }
+    ORDER ||--o{ PAYMENT : "has attempts"
+    PAYMENT ||--o{ PAYMENT_EVENT : "receives"
+```
+
+Key rules:
+
+- `payment.reference` is unique (`PAY-...`); `order` cascades so attempts cannot
+  outlive their order. Indexes cover `(order, -created_at)`,
+  `(status, -created_at)` and `(provider, provider_order_id)`.
+- `amount >= 0` and the currency come from the order at creation; no client amount
+  is accepted. A single order can have multiple attempts after failures.
+- Attempt statuses: `created`, `paid`, `failed`, `cancelled`, `refunded`. Order
+  `payment_status` mirrors the customer-facing state: `unpaid`, `pending`, `paid`,
+  `failed`, `refunded`.
+- `payment_event` has a unique `(provider, event_id)` constraint and records
+  `processed`/`ignored` outcomes. The raw payload is retained for audit but is not
+  editable through the API.
+- Payment transitions lock the payment and order rows inside
+  `transaction.atomic`; a successful event updates `payment.paid_at`, order
+  `paid_at` and confirms a pending order exactly once.
+- Refunds/returns are deferred to Phase 11 and will add their own auditable flow
+  rather than mutating a captured payment silently.
+
+Product/variant/listing, refunds, commissions and settlements are designed in the
+phases that introduce them. See `docs/architecture.md` and each phase note.
 
 ## Conventions
 

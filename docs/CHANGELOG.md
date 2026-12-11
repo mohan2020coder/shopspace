@@ -214,6 +214,31 @@ All notable changes are documented here. Format loosely follows Keep a Changelog
 - Live smoke: customer checked out 1 unit, seller confirmed, admin moved it to
   processing, and customer cancellation returned stock to 30 units/30 available.
 
+### Added — Phase 9: Payment Gateway
+- New `payments` app with `Payment` and idempotent `PaymentEvent` models and
+  migrations. Orders gained `payment_status` and `paid_at`.
+- Provider abstraction with a signed sandbox gateway (`provider=sandbox`) that
+  mirrors a live provider's create-intent + webhook flow without moving money.
+- Payment attempts are server-priced from the order, owner-scoped, limited to
+  payable orders and reuse an open `created` attempt. Zero-total orders auto-pay.
+- HMAC-SHA256 webhook verification over the raw body, unique
+  `(provider, event_id)` replay protection, amount/currency validation and atomic
+  payment + order updates. Invalid signatures return `401`; mismatches are ignored.
+- Customer API: `POST/GET /api/payments/orders/{order_number}/`,
+  `GET /api/payments/{reference}/`,
+  `POST /api/payments/{reference}/sandbox/` (`success`/`failure`); admin API:
+  `/api/admin/payments/`.
+- Settings: `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`,
+  `PAYMENT_WEBHOOK_HEADER`, `PAYMENT_SANDBOX_ENABLED` (forced off in production).
+- Cancelling an unpaid order cancels open payment attempts.
+- Storefront `/orders/{number}/pay` page with retry/failure states, checkout now
+  continues to payment, and order list/detail show payment status.
+- Admin `/payments` reporting page plus payment status in admin/seller order views.
+- Tests: 9 new payment tests (126 total) covering ownership, idempotency, sandbox
+  success/failure/retry, signatures, replays, amount mismatch, free orders,
+  cancellation and admin permissions. Backend suite/check and all three production
+  frontend builds pass.
+
 ### Changed — Featured product curation
 - `is_featured` is now admin-managed. Sellers cannot feature their own products:
   creates force the flag off and seller updates preserve the admin-set value.

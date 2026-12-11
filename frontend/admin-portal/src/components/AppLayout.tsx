@@ -6,6 +6,7 @@ import { initials } from "./ui";
 type IconName =
   | "dashboard"
   | "orders"
+  | "payments"
   | "store"
   | "catalog"
   | "inventory"
@@ -22,6 +23,14 @@ function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: str
     "aria-hidden": true,
   } as const;
 
+  if (name === "payments") {
+    return (
+      <svg {...common}>
+        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+        <path d="M3 10h18M7 15h3" strokeLinecap="round" />
+      </svg>
+    );
+  }
   if (name === "store") {
     return (
       <svg {...common}>
@@ -84,6 +93,7 @@ function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: str
 const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Dashboard", icon: "dashboard", end: true },
   { to: "/orders", label: "Orders", icon: "orders" },
+  { to: "/payments", label: "Payments", icon: "payments" },
   { to: "/sellers", label: "Sellers", icon: "store" },
   { to: "/products", label: "Catalog", icon: "catalog" },
   { to: "/inventory", label: "Inventory", icon: "inventory" },

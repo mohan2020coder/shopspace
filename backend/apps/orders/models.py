@@ -18,6 +18,13 @@ class Order(models.Model):
         DELIVERED = "delivered", "Delivered"
         CANCELLED = "cancelled", "Cancelled"
 
+    class PaymentStatus(models.TextChoices):
+        UNPAID = "unpaid", "Unpaid"
+        PENDING = "pending", "Pending"
+        PAID = "paid", "Paid"
+        FAILED = "failed", "Failed"
+        REFUNDED = "refunded", "Refunded"
+
     number = models.CharField(max_length=24, unique=True, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -43,6 +50,13 @@ class Order(models.Model):
         max_digits=12, decimal_places=2, default=0
     )
     total = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_status = models.CharField(
+        max_length=20,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.UNPAID,
+        db_index=True,
+    )
+    paid_at = models.DateTimeField(null=True, blank=True)
 
     shipping_name = models.CharField(max_length=150)
     shipping_phone = models.CharField(max_length=32)
@@ -97,6 +111,7 @@ class Order(models.Model):
         indexes = [
             models.Index(fields=("user", "-placed_at")),
             models.Index(fields=("status", "-placed_at")),
+            models.Index(fields=("payment_status", "-placed_at")),
         ]
 
     def __str__(self) -> str:

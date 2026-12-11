@@ -223,6 +223,15 @@ def update_status(
         order.cancelled_by = _actor(user)
         order.cancellation_reason = (reason or "").strip()[:255]
 
+        from apps.payments.models import Payment
+
+        order.payments.filter(status=Payment.Status.CREATED).update(
+            status=Payment.Status.CANCELLED,
+            failure_message="Order cancelled.",
+            cancelled_at=order.cancelled_at,
+            updated_at=order.cancelled_at,
+        )
+
     order.status = new_status
     order.save(
         update_fields=(

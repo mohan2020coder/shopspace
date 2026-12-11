@@ -64,7 +64,7 @@ export default function CheckoutPage() {
     try {
       const order = await ordersApi.checkout(form);
       await refresh();
-      router.push(`/orders/${encodeURIComponent(order.number)}`);
+      router.push(`/orders/${encodeURIComponent(order.number)}/pay`);
     } catch (err) {
       setError(
         apiErrorMessage(err, "Could not place your order. Please try again."),
@@ -373,11 +373,11 @@ export default function CheckoutPage() {
             disabled={submitting || multipleCurrencies}
             className="mt-5 w-full rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? "Placing order…" : "Place order"}
+            {submitting ? "Placing order…" : "Continue to payment"}
           </button>
           <p className="mt-3 text-center text-xs leading-5 text-slate-500">
-            No payment is collected in this phase. Placing the order converts
-            your reserved stock into a sale.
+            Placing the order reserves your items, then takes you to secure
+            payment.
           </p>
         </aside>
       </form>

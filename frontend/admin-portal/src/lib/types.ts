@@ -185,6 +185,20 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
+export type PaymentStatus =
+  | "unpaid"
+  | "pending"
+  | "paid"
+  | "failed"
+  | "refunded";
+
+export type PaymentAttemptStatus =
+  | "created"
+  | "paid"
+  | "failed"
+  | "cancelled"
+  | "refunded";
+
 export interface OrderItem {
   id: number;
   product: number | null;
@@ -215,6 +229,7 @@ export interface AdminOrder {
   id: number;
   number: string;
   status: OrderStatus;
+  payment_status: PaymentStatus;
   customer: OrderCustomer;
   currency: string;
   subtotal: string;
@@ -235,9 +250,32 @@ export interface AdminOrder {
   items: OrderItem[];
   item_count: number;
   placed_at: string;
+  paid_at: string | null;
   updated_at: string;
   cancelled_at: string | null;
   cancellation_reason: string;
+}
+
+export interface AdminPayment {
+  reference: string;
+  order_number: string;
+  provider: string;
+  provider_order_id: string;
+  provider_payment_id: string;
+  amount: string;
+  currency: string;
+  status: PaymentAttemptStatus;
+  method: string;
+  failure_code: string;
+  failure_message: string;
+  checkout: Record<string, unknown>;
+  customer: OrderCustomer;
+  order_status: OrderStatus;
+  created_at: string;
+  updated_at: string;
+  paid_at: string | null;
+  failed_at: string | null;
+  cancelled_at: string | null;
 }
 
 export interface SellerProfile {

@@ -180,6 +180,13 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
+export type PaymentStatus =
+  | "unpaid"
+  | "pending"
+  | "paid"
+  | "failed"
+  | "refunded";
+
 export interface OrderItem {
   id: number;
   product: number | null;
@@ -202,6 +209,7 @@ export interface OrderItem {
 export interface SellerOrder {
   number: string;
   status: OrderStatus;
+  payment_status: PaymentStatus;
   currency: string;
   shipping_name: string;
   shipping_phone: string;
@@ -219,6 +227,7 @@ export interface SellerOrder {
   seller_total: string;
   can_manage_status: boolean;
   placed_at: string;
+  paid_at: string | null;
   updated_at: string;
   cancelled_at: string | null;
   cancellation_reason: string;

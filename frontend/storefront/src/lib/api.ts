@@ -7,6 +7,7 @@ import type {
   Order,
   OrderStatus,
   Paginated,
+  Payment,
   PasswordResetConfirmInput,
   RegisterInput,
   UpdateProfileInput,
@@ -250,6 +251,33 @@ export const ordersApi = {
     return apiRequest<Order>(
       `/api/orders/${encodeURIComponent(number)}/cancel/`,
       { method: "POST", body: { reason } },
+    );
+  },
+};
+
+export type SandboxOutcome = "success" | "failure";
+
+export const paymentsApi = {
+  async forOrder(orderNumber: string): Promise<Payment[]> {
+    return apiRequest<Payment[]>(
+      `/api/payments/orders/${encodeURIComponent(orderNumber)}/`,
+    );
+  },
+  async create(orderNumber: string): Promise<Payment> {
+    return apiRequest<Payment>(
+      `/api/payments/orders/${encodeURIComponent(orderNumber)}/`,
+      { method: "POST" },
+    );
+  },
+  async get(reference: string): Promise<Payment> {
+    return apiRequest<Payment>(
+      `/api/payments/${encodeURIComponent(reference)}/`,
+    );
+  },
+  async sandbox(reference: string, outcome: SandboxOutcome): Promise<Payment> {
+    return apiRequest<Payment>(
+      `/api/payments/${encodeURIComponent(reference)}/sandbox/`,
+      { method: "POST", body: { outcome } },
     );
   },
 };

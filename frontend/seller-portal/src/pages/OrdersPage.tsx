@@ -22,6 +22,8 @@ import {
   orderStatusLabel,
   orderStatusTone,
   orderStatuses,
+  paymentStatusLabel,
+  paymentStatusTone,
 } from "../lib/orders";
 import type { OrderStatus, SellerOrder } from "../lib/types";
 
@@ -279,9 +281,16 @@ export default function OrdersPage() {
                           {formatMoney(order.seller_total, order.currency)}
                         </td>
                         <td className="px-5 py-3.5">
-                          <StatusBadge tone={orderStatusTone[order.status]}>
-                            {orderStatusLabel[order.status]}
-                          </StatusBadge>
+                          <div className="space-y-1">
+                            <StatusBadge tone={orderStatusTone[order.status]}>
+                              {orderStatusLabel[order.status]}
+                            </StatusBadge>
+                            <StatusBadge
+                              tone={paymentStatusTone[order.payment_status]}
+                            >
+                              Payment: {paymentStatusLabel[order.payment_status]}
+                            </StatusBadge>
+                          </div>
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           <button
@@ -376,9 +385,12 @@ function OrderDetail({
           <p className="font-mono text-xs font-bold text-slate-500">
             {order.number}
           </p>
-          <div className="mt-1">
+          <div className="mt-1 flex flex-wrap gap-1.5">
             <StatusBadge tone={orderStatusTone[order.status]}>
               {orderStatusLabel[order.status]}
+            </StatusBadge>
+            <StatusBadge tone={paymentStatusTone[order.payment_status]}>
+              Payment: {paymentStatusLabel[order.payment_status]}
             </StatusBadge>
           </div>
         </div>
@@ -422,6 +434,11 @@ function OrderDetail({
           <p className="mt-1 text-xs text-slate-500">
             Placed {formatOrderDate(order.placed_at)}
           </p>
+          {order.paid_at && (
+            <p className="text-xs text-emerald-600">
+              Paid {formatOrderDate(order.paid_at)}
+            </p>
+          )}
         </section>
 
         {order.customer_note && (

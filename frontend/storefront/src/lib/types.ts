@@ -216,6 +216,13 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
+export type PaymentStatus =
+  | "unpaid"
+  | "pending"
+  | "paid"
+  | "failed"
+  | "refunded";
+
 export interface OrderItem {
   id: number;
   product: number | null;
@@ -246,6 +253,7 @@ export interface Order {
   id: number;
   number: string;
   status: OrderStatus;
+  payment_status: PaymentStatus;
   customer: OrderCustomer;
   currency: string;
   subtotal: string;
@@ -266,9 +274,37 @@ export interface Order {
   items: OrderItem[];
   item_count: number;
   placed_at: string;
+  paid_at: string | null;
   updated_at: string;
   cancelled_at: string | null;
   cancellation_reason: string;
+}
+
+export interface PaymentCheckout {
+  provider?: string;
+  reference?: string;
+  mode?: string;
+  [key: string]: unknown;
+}
+
+export interface Payment {
+  reference: string;
+  order_number: string;
+  provider: string;
+  provider_order_id: string;
+  provider_payment_id: string;
+  amount: string;
+  currency: string;
+  status: "created" | "paid" | "failed" | "cancelled" | "refunded";
+  method: string;
+  failure_code: string;
+  failure_message: string;
+  checkout: PaymentCheckout;
+  created_at: string;
+  updated_at: string;
+  paid_at: string | null;
+  failed_at: string | null;
+  cancelled_at: string | null;
 }
 
 export interface CheckoutInput {

@@ -18,3 +18,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # --- CORS in production is explicit only ---------------------------------
 CORS_ALLOW_ALL_ORIGINS = False
+
+# --- Payments -----------------------------------------------------------
+PAYMENT_WEBHOOK_SECRET = env("PAYMENT_WEBHOOK_SECRET")  # noqa: F405
+PAYMENT_SANDBOX_ENABLED = False

@@ -33,7 +33,7 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phases 0–8 are complete. Phase 9 (payment gateway) is next.
+Phases 0–9 are complete. Phase 10 (shipping and delivery) is next.
 
 ### Test accounts (development only)
 
@@ -120,7 +120,27 @@ in development; manage data in the Django admin at http://localhost:8000/admin/.
   `/api/admin/orders/...`; seller: `/api/seller/orders/...`.
 - Order lines snapshot product name, SKU, seller, image, promotion and prices, so
   later catalog or promotion changes never rewrite history. Cancellation restocks
-  committed units. Payment and shipping charges arrive in Phases 9-10.
+  committed units.
+
+### Payments (Phase 9)
+
+- Checkout now continues to `/orders/{number}/pay`. The page creates (or reuses) a
+  server-priced payment attempt and shows the sandbox gateway.
+- Sandbox mode moves no real money. "Pay now" and "Simulate declined payment"
+  exercise the same signed, idempotent webhook path a live provider would use.
+- A successful payment marks the order paid, stores `paid_at` and moves `pending`
+  orders to `confirmed`. Failed attempts can be retried; cancelling an order
+  cancels its open payment attempts.
+- Storefront order list/detail show payment status. Admin portal adds
+  http://localhost:5174/payments for payment reporting; admin and seller order
+  views show payment status too.
+- API: `POST/GET /api/payments/orders/{order_number}/`,
+  `GET /api/payments/{reference}/`, `POST /api/payments/{reference}/sandbox/`;
+  admin `/api/admin/payments/...`; provider webhook
+  `/api/payments/webhooks/{provider}/` with an HMAC signature.
+- Configure `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`,
+  `PAYMENT_WEBHOOK_HEADER` and `PAYMENT_SANDBOX_ENABLED`; sandbox is forced off in
+  production. Shipping charges arrive in Phase 10.
 
 ### Inventory management (Phase 4)
 

@@ -13,7 +13,7 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 6 | Shopping Cart and Wishlist | ✅ |
 | 7 | Promotions and Discounts | ✅ |
 | 8 | Checkout and Order Management | ✅ |
-| 9 | Payment Gateway | ⬜ |
+| 9 | Payment Gateway | Done |
 | 10 | Shipping and Delivery | ⬜ |
 | 11 | Returns and Refunds | ⬜ |
 | 12 | Reviews and Ratings | ⬜ |
@@ -248,6 +248,45 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] Live smoke: customer checked out 1 unit, seller confirmed it, admin moved it to
       processing, customer cancelled it and stock returned to 30 units/30 available
 
+## Phase 9 checklist
+
+- [x] New `payments` app registered and migrated (`Payment`, `PaymentEvent`)
+- [x] `Order` now carries `payment_status` (`unpaid`/`pending`/`paid`/`failed`/
+      `refunded`) and `paid_at`
+- [x] Provider abstraction with a signed sandbox gateway (`provider=sandbox`) that
+      mirrors a real gateway's server-side intent + webhook flow
+- [x] `Payment` stores server-priced amount/currency, provider identifiers, attempt
+      status, checkout payload, failure details and lifecycle timestamps
+- [x] `PaymentEvent` is an idempotent webhook ledger with a unique
+      `(provider, event_id)` constraint
+- [x] HMAC-SHA256 signatures are verified before any webhook state changes; invalid
+      signatures return `401` and are not recorded
+- [x] Webhooks validate payment reference, amount and currency before marking paid;
+      mismatches are recorded as ignored events
+- [x] Successful payment updates the order (`pending` -> `confirmed`,
+      `payment_status=paid`, `paid_at`) inside a transaction
+- [x] Zero-total orders are auto-paid without contacting a provider
+- [x] Failed attempts allow a fresh payment attempt; open attempts are reused
+- [x] Cancelling an order cancels its open payment attempts
+- [x] Customer API: `GET/POST /api/payments/orders/{order_number}/`,
+      `GET /api/payments/{reference}/`,
+      `POST /api/payments/{reference}/sandbox/` (`success`/`failure`)
+- [x] Provider webhook: `POST /api/payments/webhooks/{provider}/`
+- [x] Admin API: `GET /api/admin/payments/`, `GET /api/admin/payments/{reference}/`
+      with status/provider/search filters and ordering
+- [x] Payment settings: `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`,
+      `PAYMENT_WEBHOOK_HEADER`, `PAYMENT_SANDBOX_ENABLED` (disabled in production)
+- [x] Storefront: payment page at `/orders/{number}/pay`, payment badges on order
+      list/detail, retry after failure, and checkout now continues to payment
+- [x] Admin portal: `/payments` list/detail with stats and filters; order views show
+      payment status and paid time
+- [x] Seller portal: order views show payment status and paid time
+- [x] Backend tests: 9 new (126 total) covering ownership, idempotent intents,
+      sandbox success/failure/retry, signatures, replay, amount mismatch, free
+      orders, cancelled orders and admin reporting
+- [x] Full backend suite: 126 passing; `manage.py check` clean; migrations applied
+- [x] Storefront production build, admin portal build and seller portal build pass
+
 ## Known issues / notes
 
 - MinIO image registry is unreachable in this environment; `minio` is behind the
@@ -277,14 +316,21 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
   Signed-in customers can check out a single-currency cart from `/checkout`.
 - Cart lines hold inventory reservations until removed, cleared, or committed by
   checkout. A reservation-expiry job is deferred to background jobs.
-- Orders are created without payment processing (`shipping_total` is `0` for now).
-  Payment, shipping charges and delivery lifecycle arrive in Phases 9-10.
+- Orders are paid through a sandbox gateway (`provider=sandbox`); no live gateway
+  credentials exist yet. Shipping charges and the delivery lifecycle arrive in
+  Phase 10.
+- Sandbox completion exposes `POST /api/payments/{reference}/sandbox/` so the
+  storefront can exercise the same signed webhook path a real provider would use.
+  This endpoint is disabled when `PAYMENT_SANDBOX_ENABLED` is off.
+- Refunds and paid-order return flows are deferred to Phase 11. Cancelling an
+  unpaid order cancels its open payment attempts; cancelling a paid order does not
+  yet move money.
 - Automatic promotions do not stack: each product receives the best single active
   promotion. `price` remains the base price; clients should display `effective_price`.
 - Promotions and coupons are admin-managed only. Coupon codes are cart-level, accept
   one currency at a time and are not restricted per seller. Checkout snapshots the
   applied coupon code/amount and line prices onto the order so later catalog or
   promotion changes do not rewrite order history.
-- Delivery tracking, payment capture, shipping charges and automated cancellation
-  restock reporting are deferred to later phases; cancellation already restocks
-  committed units.
+- Delivery tracking, live payment providers, refunds, shipping charges and automated
+  cancellation restock reporting are deferred to later phases; cancellation already
+  restocks committed units.

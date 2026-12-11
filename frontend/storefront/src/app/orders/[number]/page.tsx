@@ -11,6 +11,8 @@ import {
   canCustomerCancel,
   formatOrderDate,
   orderStatusTone,
+  paymentStatusLabel,
+  paymentStatusTone,
 } from "@/lib/orders";
 import type { Order } from "@/lib/types";
 
@@ -114,6 +116,11 @@ export default function OrderDetailPage() {
 
   if (!order) return null;
 
+  const canCancel = canCustomerCancel(order.status, order.payment_status);
+  const canPay =
+    order.payment_status !== "paid" &&
+    (order.status === "pending" || order.status === "confirmed");
+
   const addressLines = [
     order.shipping_address1,
     order.shipping_address2,
@@ -143,13 +150,21 @@ export default function OrderDetailPage() {
             >
               {order.status}
             </span>
+            <span
+              className={
+                "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset " +
+                paymentStatusTone[order.payment_status]
+              }
+            >
+              Payment: {paymentStatusLabel(order.payment_status)}
+            </span>
           </div>
           <p className="mt-1 text-sm text-slate-500">
             Placed {formatOrderDate(order.placed_at)} · Last updated{" "}
             {formatOrderDate(order.updated_at)}
           </p>
         </div>
-        {canCustomerCancel(order.status) && (
+        {canCancel && (
           <button
             type="button"
             onClick={() => void cancelOrder()}
@@ -178,6 +193,22 @@ export default function OrderDetailPage() {
               {formatOrderDate(order.cancelled_at)}
             </p>
           )}
+        </div>
+      )}
+
+      {canPay && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>
+            {order.payment_status === "pending"
+              ? "Complete your payment to confirm this order."
+              : "This order is awaiting payment."}
+          </p>
+          <Link
+            href={`/orders/${encodeURIComponent(order.number)}/pay`}
+            className="rounded-lg bg-amber-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-amber-950"
+          >
+            {order.payment_status === "pending" ? "Continue payment" : "Pay now"}
+          </Link>
         </div>
       )}
 
@@ -328,6 +359,38 @@ export default function OrderDetailPage() {
               </dd>
             </div>
           </dl>
+
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Payment
+              </span>
+              <span
+                className={
+                  "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset " +
+                  paymentStatusTone[order.payment_status]
+                }
+              >
+                {paymentStatusLabel(order.payment_status)}
+              </span>
+            </div>
+            {order.paid_at && (
+              <p className="mt-2 text-xs text-slate-500">
+                Paid {formatOrderDate(order.paid_at)}
+              </p>
+            )}
+            {canPay && (
+              <Link
+                href={`/orders/${encodeURIComponent(order.number)}/pay`}
+                className="mt-3 flex w-full items-center justify-center rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
+              >
+                {order.payment_status === "pending"
+                  ? "Continue payment"
+                  : "Pay now"}
+              </Link>
+            )}
+          </div>
+
           <p className="mt-4 rounded-xl bg-slate-50 px-3.5 py-3 text-xs leading-5 text-slate-500">
             Prices and product details on this order are saved snapshots and do
             not change with the catalog.

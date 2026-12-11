@@ -54,6 +54,7 @@ LOCAL_APPS = [
     "apps.wishlist",
     "apps.promotions",
     "apps.orders",
+    "apps.payments",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -168,6 +169,21 @@ FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 # --- CORS ---------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = True
+
+# --- Payments -----------------------------------------------------------
+PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="sandbox")
+PAYMENT_WEBHOOK_SECRET = env(
+    "PAYMENT_WEBHOOK_SECRET",
+    default="dev-insecure-payment-webhook-secret",
+)
+PAYMENT_WEBHOOK_HEADER = env(
+    "PAYMENT_WEBHOOK_HEADER",
+    default="X-Payment-Signature",
+)
+PAYMENT_SANDBOX_ENABLED = env.bool(
+    "PAYMENT_SANDBOX_ENABLED",
+    default=DEBUG,
+)
 
 # --- Redis --------------------------------------------------------------
 REDIS_URL = env("REDIS_URL", default="redis://redis:6379/0")

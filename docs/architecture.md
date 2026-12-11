@@ -47,7 +47,7 @@ Rules:
 `notifications`, `reporting`.
 
 `common`, `accounts`, `categories`, `brands`, `catalog`, `sellers`, `inventory`,
-`promotions`, `cart`, `wishlist` and `orders` exist so far.
+`promotions`, `cart`, `wishlist`, `orders` and `payments` exist so far.
 
 - `accounts` (Phase 1): email login, roles, profiles, JWT and email/password flows.
 - `categories` / `brands` / `catalog` (Phase 2): taxonomy and product data.
@@ -58,6 +58,8 @@ Rules:
   helpers shared by catalog and cart.
 - `orders` (Phase 8): checkout, immutable order snapshots, status workflow,
   cancellation/restock and customer/admin/seller order APIs.
+- `payments` (Phase 9): provider abstraction, server-priced payment attempts,
+  signed/idempotent webhooks, order payment status and admin reporting.
 
 Other apps are added in their own phases.
 
@@ -207,6 +209,36 @@ Cart ──checkout──► Order ──1:N──► OrderItem (immutable snaps
   `can_manage_status=false` and reject seller status changes.
 - Lists use `DefaultPagination` with status/search/date filters. Serializers render
   snapshots read-only; no order write endpoint accepts prices, discounts or stock.
+
+## Payments (Phase 9)
+
+```
+/storefront pay page
+   -> POST /api/payments/orders/{order}/   (server prices from Order)
+   -> Payment(status=created, provider=sandbox)
+   -> checkout payload / provider redirect
+   -> POST /api/payments/webhooks/{provider}/  (HMAC signature over raw body)
+   -> PaymentEvent (unique provider+event_id)
+   -> Payment(status=paid) + Order(payment_status=paid, status=confirmed, paid_at)
+   -> Admin /api/admin/payments/ reporting
+```
+
+- `apps.payments.providers` defines the provider contract. `SandboxProvider`
+  builds provider-style events, signs raw bytes with HMAC-SHA256, and parses
+  webhooks. A live provider plugs into the same `PaymentIntent`/`ProviderEvent`
+  boundary.
+- `create_payment` is owner-scoped and only accepts `pending`/`confirmed` orders.
+  The amount always comes from the server-side order; an existing `created` attempt
+  is reused. Zero-total orders are paid directly.
+- `process_webhook` verifies the signature, records `PaymentEvent`, and locks the
+  payment/order rows inside `transaction.atomic`. Duplicate event IDs are ignored.
+  Amount/currency mismatches are recorded as ignored events and do not mark paid.
+- A successful event sets payment `paid`, stores provider payment/method data,
+  updates order `payment_status`/`paid_at`, and confirms a pending order.
+- Cancelling an unpaid order cancels open `created` attempts. Refunds are deferred
+  to Phase 11.
+- Admin list/detail selectors expose customer and order context without touching the
+  provider payloads.
 
 ## Catalog request flow (Phase 2/3)
 

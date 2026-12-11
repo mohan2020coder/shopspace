@@ -1,6 +1,7 @@
 import { tokenStore } from "./token-store";
 import type {
   AdminOrder,
+  AdminPayment,
   AdminProduct,
   AuthSuccess,
   BrandOption,
@@ -13,6 +14,7 @@ import type {
   LoginInput,
   OrderStatus,
   Paginated,
+  PaymentAttemptStatus,
   ProductStatus,
   Promotion,
   PromotionInput,
@@ -287,6 +289,36 @@ export const ordersApi = {
     return apiRequest<AdminOrder>(
       `/api/admin/orders/${encodeURIComponent(number)}/status/`,
       { method: "POST", body: { status } },
+    );
+  },
+};
+
+export interface PaymentListParams {
+  q?: string;
+  status?: PaymentAttemptStatus;
+  provider?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export const paymentsApi = {
+  async list(
+    params: PaymentListParams = {},
+  ): Promise<Paginated<AdminPayment>> {
+    const search = new URLSearchParams();
+    if (params.q?.trim()) search.set("q", params.q.trim());
+    if (params.status) search.set("status", params.status);
+    if (params.provider) search.set("provider", params.provider);
+    search.set("page", String(params.page ?? 1));
+    search.set("page_size", String(params.page_size ?? 20));
+    search.set("ordering", "-created_at");
+    return apiRequest<Paginated<AdminPayment>>(
+      `/api/admin/payments/?${search.toString()}`,
+    );
+  },
+  async get(reference: string): Promise<AdminPayment> {
+    return apiRequest<AdminPayment>(
+      `/api/admin/payments/${encodeURIComponent(reference)}/`,
     );
   },
 };

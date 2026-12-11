@@ -11,6 +11,7 @@ import {
   orderStatuses,
   orderStatusLabel,
   orderStatusTone,
+  paymentStatusTone,
 } from "@/lib/orders";
 import type { Order, OrderStatus } from "@/lib/types";
 
@@ -175,6 +176,18 @@ export default function OrdersPage() {
                     >
                       {order.status}
                     </span>
+                    <span
+                      className={
+                        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset " +
+                        paymentStatusTone[order.payment_status]
+                      }
+                    >
+                      {order.payment_status === "paid"
+                        ? "Paid"
+                        : order.payment_status === "unpaid"
+                          ? "Payment due"
+                          : `Payment ${order.payment_status}`}
+                    </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
                     Placed {formatOrderDate(order.placed_at)} ·{" "}
@@ -185,6 +198,16 @@ export default function OrdersPage() {
                   <p className="text-lg font-black text-slate-900">
                     {formatMoney(order.total, order.currency)}
                   </p>
+                  {order.payment_status !== "paid" &&
+                    (order.status === "pending" ||
+                      order.status === "confirmed") && (
+                      <Link
+                        href={`/orders/${encodeURIComponent(order.number)}/pay`}
+                        className="mt-2 flex justify-end text-xs font-bold text-amber-700 hover:underline"
+                      >
+                        Pay now →
+                      </Link>
+                    )}
                   <Link
                     href={`/orders/${encodeURIComponent(order.number)}`}
                     className="mt-1 inline-flex text-xs font-semibold text-brand hover:underline"
