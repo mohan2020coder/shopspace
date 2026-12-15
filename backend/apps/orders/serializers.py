@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
+from apps.shipping.serializers import ShipmentSerializer, ShipmentUpdateSerializer
 from . import selectors
 from .models import Order, OrderItem
 
@@ -35,6 +36,7 @@ class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     item_count = serializers.SerializerMethodField()
     customer = serializers.SerializerMethodField()
+    shipment = ShipmentSerializer(read_only=True)
 
     class Meta:
         model = Order
@@ -50,6 +52,9 @@ class OrderSerializer(serializers.ModelSerializer):
             "coupon_code",
             "coupon_discount",
             "shipping_total",
+            "shipping_method_code",
+            "shipping_method_name",
+            "shipping_rate",
             "total",
             "shipping_name",
             "shipping_phone",
@@ -62,9 +67,11 @@ class OrderSerializer(serializers.ModelSerializer):
             "customer_note",
             "items",
             "item_count",
+            "shipment",
             "placed_at",
             "paid_at",
             "updated_at",
+            "delivered_at",
             "cancelled_at",
             "cancellation_reason",
         )
@@ -89,6 +96,7 @@ class SellerOrderSerializer(serializers.ModelSerializer):
     seller_discount = serializers.SerializerMethodField()
     seller_total = serializers.SerializerMethodField()
     can_manage_status = serializers.SerializerMethodField()
+    shipment = ShipmentSerializer(read_only=True)
 
     class Meta:
         model = Order
@@ -106,15 +114,19 @@ class SellerOrderSerializer(serializers.ModelSerializer):
             "shipping_postal_code",
             "shipping_country",
             "customer_note",
+            "shipping_total",
+            "shipping_method_name",
             "items",
             "item_count",
             "seller_subtotal",
             "seller_discount",
             "seller_total",
             "can_manage_status",
+            "shipment",
             "placed_at",
             "paid_at",
             "updated_at",
+            "delivered_at",
             "cancelled_at",
             "cancellation_reason",
         )
@@ -175,9 +187,19 @@ class CheckoutSerializer(serializers.Serializer):
 
 class OrderStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=Order.Status.choices)
+    carrier = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    tracking_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    tracking_url = serializers.URLField(required=False, allow_blank=True, default="")
+    estimated_delivery_date = serializers.DateField(required=False, allow_null=True)
+    description = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    location = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
 
 
 class CancelOrderSerializer(serializers.Serializer):
     reason = serializers.CharField(
         max_length=255, required=False, allow_blank=True, default=""
     )
+
+
+class OrderShipmentUpdateSerializer(ShipmentUpdateSerializer):
+    pass

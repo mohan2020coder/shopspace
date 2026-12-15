@@ -25,6 +25,13 @@ class Cart(models.Model):
         related_name="carts",
     )
     coupon_applied_at = models.DateTimeField(null=True, blank=True)
+    shipping_method = models.ForeignKey(
+        "shipping.ShippingMethod",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="carts",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

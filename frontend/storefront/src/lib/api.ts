@@ -2,6 +2,7 @@ import { tokenStore } from "./token-store";
 import type {
   AuthSuccess,
   Cart,
+  ShippingQuote,
   CheckoutInput,
   LoginInput,
   Order,
@@ -221,6 +222,23 @@ export const cartApi = {
   },
   async removeCoupon(): Promise<Cart> {
     return apiRequest<Cart>("/api/cart/coupon/", { method: "DELETE" });
+  },
+  async setShipping(code: string): Promise<Cart> {
+    return apiRequest<Cart>("/api/cart/shipping/", {
+      method: "POST",
+      body: { code },
+    });
+  },
+};
+
+export const shippingApi = {
+  async quote(params: { currency?: string; subtotal?: string; code?: string } = {}): Promise<ShippingQuote> {
+    const search = new URLSearchParams();
+    if (params.currency) search.set("currency", params.currency);
+    if (params.subtotal) search.set("subtotal", params.subtotal);
+    if (params.code) search.set("code", params.code);
+    const q = search.toString();
+    return apiRequest<ShippingQuote>(`/api/shipping/methods/quote/${q ? `?${q}` : ""}`, {}, { auth: false });
   },
 };
 

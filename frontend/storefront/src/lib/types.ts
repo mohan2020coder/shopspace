@@ -145,6 +145,7 @@ export interface CartTotal {
   currency: string;
   subtotal: string;
   discount: string;
+  shipping: string;
   total: string;
 }
 
@@ -161,6 +162,29 @@ export interface CartCoupon {
   applied: boolean;
 }
 
+export interface ShippingMethod {
+  id: number;
+  name: string;
+  code: string;
+  description: string;
+  rate: string;
+  currency: string;
+  free_shipping_threshold: string | null;
+  estimated_days_min: number;
+  estimated_days_max: number;
+  estimated_delivery_label: string;
+  shipping_total?: string;
+  selected?: boolean;
+}
+
+export interface ShippingQuote {
+  currency: string;
+  subtotal: string;
+  selected_code: string;
+  shipping_total: string;
+  methods: ShippingMethod[];
+}
+
 export interface Cart {
   id: number;
   items: CartLine[];
@@ -169,6 +193,8 @@ export interface Cart {
   totals: CartTotal[];
   coupon: CartCoupon | null;
   coupon_message: string | null;
+  shipping_method: ShippingMethod | null;
+  shipping_message: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -249,6 +275,29 @@ export interface OrderCustomer {
   last_name: string;
 }
 
+export interface ShipmentEvent {
+  id: number;
+  status: string;
+  description: string;
+  location: string;
+  occurred_at: string;
+  created_by_email: string;
+}
+
+export interface Shipment {
+  carrier: string;
+  tracking_number: string;
+  tracking_url: string;
+  status: string;
+  status_label: string;
+  estimated_delivery_date: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
+  events: ShipmentEvent[];
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Order {
   id: number;
   number: string;
@@ -261,6 +310,9 @@ export interface Order {
   coupon_code: string;
   coupon_discount: string;
   shipping_total: string;
+  shipping_method_code?: string;
+  shipping_method_name?: string;
+  shipping_rate?: string;
   total: string;
   shipping_name: string;
   shipping_phone: string;
@@ -273,6 +325,7 @@ export interface Order {
   customer_note: string;
   items: OrderItem[];
   item_count: number;
+  shipment: Shipment | null;
   placed_at: string;
   paid_at: string | null;
   updated_at: string;

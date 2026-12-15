@@ -8,12 +8,15 @@ from rest_framework.response import Response
 from apps.accounts.permissions import IsAdminRole
 from apps.common.pagination import DefaultPagination
 from apps.sellers.permissions import IsApprovedSeller
+from apps.shipping import services as shipping_services
+from apps.shipping.serializers import ShipmentSerializer
 
 from . import selectors, services
 from .serializers import (
     CancelOrderSerializer,
     CheckoutSerializer,
     OrderSerializer,
+    OrderShipmentUpdateSerializer,
     OrderStatusSerializer,
     SellerOrderSerializer,
 )
@@ -89,11 +92,24 @@ class AdminOrderViewSet(viewsets.GenericViewSet):
         order = self.get_object()
         serializer = OrderStatusSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        services.update_status(
-            order,
-            serializer.validated_data["status"],
-            user=request.user,
-        )
+        new_status = serializer.validated_data["status"]
+        shipment_data = {k: v for k, v in serializer.validated_data.items() if k != "status" and v not in ("", None)}
+        services.update_status(order, new_status, user=request.user)
+        order = self.get_queryset().get(pk=order.pk)
+        if new_status in {"shipped", "delivered"}:
+            shipping_services.apply_order_status(order, new_status, user=request.user, shipment_data=shipment_data)
+            order = self.get_queryset().get(pk=order.pk)
+        return Response(self.get_serializer(order).data)
+
+    @action(detail=True, methods=["patch", "get"], url_path="shipment")
+    def shipment(self, request, number=None):
+        order = self.get_object()
+        if request.method == "GET":
+            shipment = getattr(order, "shipment", None)
+            return Response(ShipmentSerializer(shipment).data if shipment else None)
+        serializer = OrderShipmentUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        shipping_services.update_shipment(order, user=request.user, data=serializer.validated_data)
         order = self.get_queryset().get(pk=order.pk)
         return Response(self.get_serializer(order).data)
 
@@ -128,10 +144,25 @@ class SellerOrderViewSet(viewsets.GenericViewSet):
             )
         serializer = OrderStatusSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        services.update_status(
-            order,
-            serializer.validated_data["status"],
-            user=request.user,
-        )
+        new_status = serializer.validated_data["status"]
+        shipment_data = {k: v for k, v in serializer.validated_data.items() if k != "status" and v not in ("", None)}
+        services.update_status(order, new_status, user=request.user)
+        order = self.get_queryset().get(pk=order.pk)
+        if new_status in {"shipped", "delivered"}:
+            shipping_services.apply_order_status(order, new_status, user=request.user, shipment_data=shipment_data)
+            order = self.get_queryset().get(pk=order.pk)
+        return Response(self.get_serializer(order).data)
+
+    @action(detail=True, methods=["patch", "get"], url_path="shipment")
+    def shipment(self, request, number=None):
+        order = self.get_object()
+        if not selectors.seller_can_manage(order, request.user):
+            raise PermissionDenied("This order contains items from other sellers. Only an admin can update its shipment.")
+        if request.method == "GET":
+            shipment = getattr(order, "shipment", None)
+            return Response(ShipmentSerializer(shipment).data if shipment else None)
+        serializer = OrderShipmentUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        shipping_services.update_shipment(order, user=request.user, data=serializer.validated_data)
         order = self.get_queryset().get(pk=order.pk)
         return Response(self.get_serializer(order).data)

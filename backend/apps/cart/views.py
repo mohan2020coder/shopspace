@@ -9,6 +9,7 @@ from .serializers import (
     CartCouponSerializer,
     CartItemCreateSerializer,
     CartItemUpdateSerializer,
+    CartShippingSerializer,
     CartSerializer,
 )
 
@@ -72,4 +73,10 @@ class CartViewSet(viewsets.GenericViewSet):
 
     def remove_coupon(self, request):
         services.remove_coupon(request.user)
+        return _cart_response(request.user)
+
+    def set_shipping_method(self, request):
+        serializer = CartShippingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.set_shipping_method(request.user, serializer.validated_data["code"])
         return _cart_response(request.user)

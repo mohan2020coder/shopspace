@@ -14,6 +14,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from apps.catalog.models import Product
 from apps.inventory import services as inventory_services
 from apps.promotions.models import Coupon
+from apps.shipping.models import ShippingMethod
 
 from .models import MAX_ITEM_QUANTITY, Cart, CartItem
 from .pricing import price_cart
@@ -166,10 +167,12 @@ def remove_item(user, item_id: int) -> None:
     if not CartItem.objects.filter(cart=cart).exists():
         cart.coupon = None
         cart.coupon_applied_at = None
+        cart.shipping_method = None
         cart.save(
             update_fields=(
                 "coupon",
                 "coupon_applied_at",
+                "shipping_method",
                 "updated_at",
             )
         )
@@ -186,10 +189,12 @@ def clear_cart(user) -> None:
     CartItem.objects.filter(cart=cart).delete()
     cart.coupon = None
     cart.coupon_applied_at = None
+    cart.shipping_method = None
     cart.save(
         update_fields=(
             "coupon",
             "coupon_applied_at",
+            "shipping_method",
             "updated_at",
         )
     )
@@ -235,4 +240,27 @@ def remove_coupon(user) -> Cart:
                 "updated_at",
             )
         )
+    return cart
+
+
+@transaction.atomic
+def set_shipping_method(user, code: str) -> Cart:
+    normalized = (code or "").strip()
+    if not normalized:
+        raise ValidationError({"code": "Select a shipping method."})
+
+    cart = _lock_cart(user)
+    pricing = price_cart(cart)
+    if not pricing.totals:
+        raise ValidationError({"code": "Add items to your cart before selecting shipping."})
+    if len(pricing.totals) != 1:
+        raise ValidationError({"code": "Shipping can only be selected for a single-currency cart."})
+
+    currency = pricing.totals[0]["currency"]
+    method = ShippingMethod.objects.filter(code=normalized, is_active=True, currency__iexact=currency).first()
+    if method is None:
+        raise ValidationError({"code": "This shipping method is not available for your cart."})
+
+    cart.shipping_method = method
+    cart.save(update_fields=("shipping_method", "updated_at"))
     return cart

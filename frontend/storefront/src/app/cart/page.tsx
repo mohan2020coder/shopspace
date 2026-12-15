@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { StockBadge } from "@/components/stock-badge";
-import { apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage, shippingApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useCommerce } from "@/lib/commerce-context";
 import { formatMoney, initials } from "@/lib/format";
@@ -21,7 +21,10 @@ export default function CartPage() {
     clearCart,
     applyCoupon,
     removeCoupon,
+    setShipping,
   } = useCommerce();
+  const [shippingOptions, setShippingOptions] = useState<any[]>([]);
+  const [shippingLoading, setShippingLoading] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [message, setMessage] = useState<{
@@ -183,6 +186,25 @@ export default function CartPage() {
   }
 
   const lines = cart?.items ?? [];
+  const total = cart?.totals?.[0];
+
+  useEffect(() => {
+    let active = true;
+    async function loadShipping() {
+      if (!total) { setShippingOptions([]); return; }
+      setShippingLoading(true);
+      try {
+        const quote = await shippingApi.quote({ currency: total.currency, subtotal: (Number(total.subtotal) - Number(total.discount)).toFixed(2) });
+        if (active) setShippingOptions(quote.methods ?? []);
+      } catch {
+        if (active) setShippingOptions([]);
+      } finally {
+        if (active) setShippingLoading(false);
+      }
+    }
+    void loadShipping();
+    return () => { active = false; };
+  }, [total?.currency, total?.subtotal, total?.discount, cart?.shipping_method?.code]);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
@@ -410,6 +432,12 @@ export default function CartPage() {
                       </dd>
                     </div>
                   )}
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-slate-500">Shipping</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {Number(total.shipping) > 0 ? formatMoney(total.shipping, total.currency) : "Free"}
+                    </dd>
+                  </div>
                   <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
                     <dt className="font-semibold text-slate-900">Total</dt>
                     <dd className="text-base font-black text-slate-900">
@@ -479,10 +507,32 @@ export default function CartPage() {
               )}
             </div>
 
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Shipping</p>
+              {shippingLoading ? (
+                <p className="mt-2 text-xs text-slate-500">Loading shipping options...</p>
+              ) : shippingOptions.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-500">No shipping options for this cart yet.</p>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  {shippingOptions.map((m: any) => (
+                    <label key={m.code} className={`flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2 text-sm ${cart?.shipping_method?.code === m.code ? 'border-brand bg-brand/5' : 'border-slate-200 bg-white'}`}>
+                      <input type="radio" name="shipping" className="mt-1" checked={cart?.shipping_method?.code === m.code} onChange={async ()=>{ try{ setPending('shipping'); await setShipping(m.code); } catch(e){ setMessage({text: apiErrorMessage(e,'Could not update shipping.'), error:true}); } finally { setPending(null);} }} disabled={pending!==null} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold text-slate-900">{m.name}</span>
+                        <span className="block text-xs text-slate-500">{m.estimated_delivery_label}{m.description ? ` ? ${m.description}` : ''}</span>
+                      </span>
+                      <span className="text-xs font-semibold text-slate-900">{Number(m.shipping_total) > 0 ? formatMoney(m.shipping_total, m.currency) : 'Free'}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {cart?.shipping_message && <p className="mt-2 text-xs text-rose-600">{cart.shipping_message}</p>}
+            </div>
+
             <div className="mt-5 rounded-xl bg-slate-50 px-3.5 py-3 text-xs leading-5 text-slate-500">
               Stock is reserved for the items in your cart. Coupons apply after
-              automatic product discounts, and checkout converts the
-              reservation into a sale.
+              automatic product discounts, shipping is added at checkout total.
             </div>
             {cart && cart.totals.length > 1 ? (
               <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-700">

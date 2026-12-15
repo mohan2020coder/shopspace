@@ -12,6 +12,7 @@ from apps.cart.pricing import price_cart
 from apps.catalog.models import Product
 from apps.inventory import services as inventory_services
 from apps.promotions.pricing import money
+from apps.shipping import services as shipping_services
 
 from .models import Order, OrderItem
 
@@ -102,6 +103,12 @@ def checkout(user, shipping: dict) -> Order:
         and pricing.coupon_discount > 0
     )
 
+    shipping_method = pricing.shipping_method
+    shipping_total = money(total.get("shipping", pricing.shipping_total))
+    shipping_message = pricing.shipping_message
+    if cart.shipping_method_id and shipping_method is None:
+        raise ValidationError({"shipping_method": shipping_message or "Selected shipping method is not available."})
+
     order = Order.objects.create(
         number=_generate_number(),
         user=user,
@@ -112,7 +119,10 @@ def checkout(user, shipping: dict) -> Order:
         coupon_discount=(
             money(pricing.coupon_discount) if coupon_applied else money(0)
         ),
-        shipping_total=money(0),
+        shipping_total=shipping_total,
+        shipping_method_code=shipping_method.code if shipping_method else "",
+        shipping_method_name=shipping_method.name if shipping_method else "",
+        shipping_rate=money(shipping_method.rate) if shipping_method else money(0),
         total=total["total"],
         shipping_name=shipping["shipping_name"],
         shipping_phone=shipping["shipping_phone"],
@@ -175,8 +185,9 @@ def checkout(user, shipping: dict) -> Order:
     CartItem.objects.filter(cart=cart).delete()
     cart.coupon = None
     cart.coupon_applied_at = None
+    cart.shipping_method = None
     cart.save(
-        update_fields=("coupon", "coupon_applied_at", "updated_at")
+        update_fields=("coupon", "coupon_applied_at", "shipping_method", "updated_at")
     )
     return order
 
@@ -232,6 +243,9 @@ def update_status(
             updated_at=order.cancelled_at,
         )
 
+    if new_status == Order.Status.DELIVERED:
+        order.delivered_at = timezone.now()
+
     order.status = new_status
     order.save(
         update_fields=(
@@ -239,6 +253,7 @@ def update_status(
             "cancelled_at",
             "cancelled_by",
             "cancellation_reason",
+            "delivered_at",
             "updated_at",
         )
     )

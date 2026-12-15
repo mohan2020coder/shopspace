@@ -342,6 +342,18 @@ export default function CheckoutPage() {
                   </dd>
                 </div>
               )}
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500">Shipping</dt>
+                <dd className="font-semibold text-slate-900">
+                  {Number(total.shipping) > 0 ? formatMoney(total.shipping, total.currency) : "Free"}
+                </dd>
+              </div>
+              {cart?.shipping_method && (
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <dt className="text-slate-500">Method</dt>
+                  <dd className="font-medium text-slate-700">{cart.shipping_method.name}</dd>
+                </div>
+              )}
               {cart?.coupon?.applied && (
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-emerald-600">

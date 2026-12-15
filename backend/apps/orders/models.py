@@ -50,6 +50,11 @@ class Order(models.Model):
         max_digits=12, decimal_places=2, default=0
     )
     total = models.DecimalField(max_digits=12, decimal_places=2)
+    shipping_method_code = models.CharField(max_length=50, blank=True)
+    shipping_method_name = models.CharField(max_length=100, blank=True)
+    shipping_rate = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0
+    )
     payment_status = models.CharField(
         max_length=20,
         choices=PaymentStatus.choices,
@@ -70,6 +75,7 @@ class Order(models.Model):
 
     placed_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancelled_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

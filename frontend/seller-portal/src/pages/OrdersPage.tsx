@@ -38,6 +38,7 @@ export default function OrdersPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [shipForm, setShipForm] = useState({ carrier: "", tracking_number: "", tracking_url: "", estimated_delivery_date: "", description: "", location: "" });
 
   const ordersQuery = useQuery({
     queryKey: ["seller-orders", search, status],
@@ -57,7 +58,9 @@ export default function OrdersPage() {
 
   useEffect(() => {
     setNextStatus("");
-  }, [detailQuery.data?.number, detailQuery.data?.status]);
+    const sh = detailQuery.data?.shipment;
+    setShipForm({ carrier: sh?.carrier || "", tracking_number: sh?.tracking_number || "", tracking_url: sh?.tracking_url || "", estimated_delivery_date: sh?.estimated_delivery_date || "", description: "", location: "" });
+  }, [detailQuery.data?.number, detailQuery.data?.status, detailQuery.data?.shipment?.tracking_number, detailQuery.data?.shipment?.status]);
 
   const orders = ordersQuery.data?.results ?? [];
   const detail = detailQuery.data ?? null;
@@ -98,7 +101,7 @@ export default function OrdersPage() {
     setError(null);
     setNotice(null);
     try {
-      await ordersApi.setStatus(order.number, target);
+      await ordersApi.setStatus(order.number, { status: target, ...shipForm, estimated_delivery_date: shipForm.estimated_delivery_date || null });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["seller-orders"] }),
         queryClient.invalidateQueries({
@@ -347,7 +350,10 @@ export default function OrdersPage() {
                 order={detail}
                 nextStatus={nextStatus}
                 onNextStatus={setNextStatus}
+                shipForm={shipForm}
+                onShipForm={setShipForm}
                 onApply={() => void applyStatus(detail)}
+                onSaveShipment={() => void saveShipment(detail)}
                 saving={saving}
                 onClose={() => setSelected(null)}
               />
@@ -363,14 +369,20 @@ function OrderDetail({
   order,
   nextStatus,
   onNextStatus,
+  shipForm,
+  onShipForm,
   onApply,
+  onSaveShipment,
   saving,
   onClose,
 }: {
   order: SellerOrder;
   nextStatus: OrderStatus | "";
   onNextStatus: (value: OrderStatus | "") => void;
+  shipForm: { carrier:string; tracking_number:string; tracking_url:string; estimated_delivery_date:string; description:string; location:string; };
+  onShipForm: (v:any) => void;
   onApply: () => void;
+  onSaveShipment: () => void;
   saving: boolean;
   onClose: () => void;
 }) {
@@ -488,7 +500,18 @@ function OrderDetail({
           </ul>
         </section>
 
-        <section className="rounded-xl bg-slate-50 px-4 py-3">
+                {order.shipment && (
+          <section>
+            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-400">Delivery tracking</h3>
+            <div className="mt-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-600">
+              <p className="font-semibold text-slate-900">{(order.shipment as any).status_label || order.shipment.status}</p>
+              <p className="mt-1">{order.shipment.carrier ? `Carrier: ${order.shipment.carrier}` : 'Carrier pending'}{order.shipment.tracking_number ? ` ? ${order.shipment.tracking_number}` : ''}</p>
+              {order.shipment.tracking_url && <a className="mt-1 inline-block font-semibold text-brand hover:underline" href={order.shipment.tracking_url} target="_blank" rel="noreferrer">Tracking link</a>}
+            </div>
+          </section>
+        )}
+
+<section className="rounded-xl bg-slate-50 px-4 py-3">
           <dl className="space-y-2 text-xs">
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">Your subtotal</dt>
@@ -504,6 +527,10 @@ function OrderDetail({
                 </dd>
               </div>
             )}
+            <div className="flex justify-between gap-3">
+              <dt className="text-slate-500">Shipping (order)</dt>
+              <dd className="font-semibold text-slate-900">{Number(order.shipping_total) > 0 ? formatMoney(order.shipping_total, order.currency) : 'Free'}</dd>
+            </div>
             <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
               <dt className="font-semibold text-slate-700">Your total</dt>
               <dd className="text-sm font-black text-slate-900">
@@ -544,6 +571,17 @@ function OrderDetail({
                   </option>
                 ))}
               </select>
+              {(((nextStatus || allowed[0]) === "shipped") || ((nextStatus || allowed[0]) === "delivered") || order.shipment) && (
+                <div className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Shipping / delivery details</p>
+                  <input value={shipForm.carrier} onChange={e=>onShipForm({...shipForm, carrier:e.target.value})} placeholder="Carrier (e.g. Delhivery)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <input value={shipForm.tracking_number} onChange={e=>onShipForm({...shipForm, tracking_number:e.target.value})} placeholder="Tracking number" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <input value={shipForm.tracking_url} onChange={e=>onShipForm({...shipForm, tracking_url:e.target.value})} placeholder="Tracking URL (optional)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <input type="date" value={shipForm.estimated_delivery_date || ""} onChange={e=>onShipForm({...shipForm, estimated_delivery_date:e.target.value})} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <input value={shipForm.location} onChange={e=>onShipForm({...shipForm, location:e.target.value})} placeholder="Location / hub (optional)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <input value={shipForm.description} onChange={e=>onShipForm({...shipForm, description:e.target.value})} placeholder="Status note (optional)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={onApply}
@@ -554,10 +592,19 @@ function OrderDetail({
               </button>
             </div>
           ) : (
-            <p className="mt-2 text-xs leading-5 text-slate-500">
-              This order is {orderStatusLabel[order.status].toLowerCase()} and
-              has no further status changes.
-            </p>
+            <div className="mt-2 space-y-2">
+              <p className="text-xs leading-5 text-slate-500">This order is {orderStatusLabel[order.status].toLowerCase()} and has no further status changes.</p>
+              {order.shipment && (
+                <div className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Shipping / delivery details</p>
+                  <input value={shipForm.carrier} onChange={e=>onShipForm({...shipForm, carrier:e.target.value})} placeholder="Carrier" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <input value={shipForm.tracking_number} onChange={e=>onShipForm({...shipForm, tracking_number:e.target.value})} placeholder="Tracking number" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <input value={shipForm.tracking_url} onChange={e=>onShipForm({...shipForm, tracking_url:e.target.value})} placeholder="Tracking URL" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <input type="date" value={shipForm.estimated_delivery_date || ""} onChange={e=>onShipForm({...shipForm, estimated_delivery_date:e.target.value})} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                  <button type="button" onClick={onSaveShipment} disabled={saving} className={secondaryButton + " w-full"}>{saving ? "Saving..." : "Save shipment details"}</button>
+                </div>
+              )}
+            </div>
           )}
         </section>
       </div>

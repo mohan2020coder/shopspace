@@ -20,9 +20,17 @@ def _items():
     return OrderItem.objects.select_related("product").order_by("id")
 
 
+def _shipment_qs():
+    from apps.shipping.models import Shipment, ShipmentEvent
+    return Shipment.objects.prefetch_related(
+        Prefetch("events", queryset=ShipmentEvent.objects.select_related("created_by").order_by("-occurred_at", "-id"))
+    )
+
+
 def order_queryset() -> QuerySet[Order]:
     return Order.objects.select_related("user").prefetch_related(
-        Prefetch("items", queryset=_items())
+        Prefetch("items", queryset=_items()),
+        Prefetch("shipment", queryset=_shipment_qs()),
     )
 
 
@@ -40,6 +48,7 @@ def seller_order_queryset(user) -> QuerySet[Order]:
         .filter(items__seller=user)
         .distinct()
         .prefetch_related(
+            Prefetch("shipment", queryset=_shipment_qs()),
             Prefetch(
                 "items",
                 queryset=OrderItem.objects.select_related("product").order_by(

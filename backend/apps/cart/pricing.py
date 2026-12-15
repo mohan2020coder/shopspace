@@ -11,6 +11,7 @@ from apps.promotions.pricing import (
     money,
     product_pricing,
 )
+from apps.shipping.services import quote_shipping
 
 _UNSET = object()
 
@@ -32,6 +33,9 @@ class CartPricing:
     coupon: Coupon | None = None
     coupon_discount: Decimal = field(default_factory=lambda: money(0))
     coupon_message: str | None = None
+    shipping_method: object | None = None
+    shipping_total: Decimal = field(default_factory=lambda: money(0))
+    shipping_message: str | None = None
 
 
 def price_cart(
@@ -107,18 +111,42 @@ def price_cart(
                 bucket["coupon_discount"] = amount
                 pricing.coupon_discount = amount
 
+    # shipping
+    if len(buckets) == 1:
+        currency, bucket = next(iter(buckets.items()))
+        discounted_subtotal = money(bucket["subtotal"] - bucket["automatic_discount"] - bucket["coupon_discount"])
+        method_code = cart.shipping_method.code if cart.shipping_method_id else None
+        try:
+            quote = quote_shipping(currency, discounted_subtotal, method_code)
+            pricing.shipping_method = quote.method
+            pricing.shipping_total = quote.rate
+            if cart.shipping_method_id and quote.method is None:
+                pricing.shipping_message = "Selected shipping method is no longer available."
+        except Exception as exc:
+            pricing.shipping_method = cart.shipping_method
+            pricing.shipping_total = money(0)
+            detail = getattr(exc, "detail", None)
+            if isinstance(detail, dict):
+                pricing.shipping_message = str(next(iter(detail.values())))
+            else:
+                pricing.shipping_message = "Selected shipping method is not available."
+    elif cart.shipping_method_id:
+        pricing.shipping_message = "Shipping can only be selected for a single-currency cart."
+
     for currency in sorted(buckets):
         bucket = buckets[currency]
         subtotal = money(bucket["subtotal"])
         discount = money(
             bucket["automatic_discount"] + bucket["coupon_discount"]
         )
+        shipping = pricing.shipping_total if len(buckets) == 1 else money(0)
         pricing.totals.append(
             {
                 "currency": currency,
                 "subtotal": subtotal,
                 "discount": discount,
-                "total": money(subtotal - discount),
+                "shipping": shipping,
+                "total": money(subtotal - discount + shipping),
             }
         )
 

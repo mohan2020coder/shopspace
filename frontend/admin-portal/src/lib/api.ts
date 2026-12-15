@@ -285,10 +285,17 @@ export const ordersApi = {
       `/api/admin/orders/${encodeURIComponent(number)}/`,
     );
   },
-  async setStatus(number: string, status: OrderStatus): Promise<AdminOrder> {
+  async setStatus(number: string, payload: OrderStatus | {status: OrderStatus; carrier?: string; tracking_number?: string; tracking_url?: string; estimated_delivery_date?: string|null; description?: string; location?: string;}): Promise<AdminOrder> {
+    const body = typeof payload === "string" ? { status: payload } : payload;
     return apiRequest<AdminOrder>(
       `/api/admin/orders/${encodeURIComponent(number)}/status/`,
-      { method: "POST", body: { status } },
+      { method: "POST", body },
+    );
+  },
+  async updateShipment(number: string, payload: Record<string, unknown>): Promise<AdminOrder> {
+    return apiRequest<AdminOrder>(
+      `/api/admin/orders/${encodeURIComponent(number)}/shipment/`,
+      { method: "PATCH", body: payload },
     );
   },
 };

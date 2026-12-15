@@ -74,6 +74,8 @@ class CartSerializer(serializers.ModelSerializer):
     totals = serializers.SerializerMethodField()
     coupon = serializers.SerializerMethodField()
     coupon_message = serializers.SerializerMethodField()
+    shipping_method = serializers.SerializerMethodField()
+    shipping_message = serializers.SerializerMethodField()
 
     class Meta:
         model = Cart
@@ -85,6 +87,8 @@ class CartSerializer(serializers.ModelSerializer):
             "totals",
             "coupon",
             "coupon_message",
+            "shipping_method",
+            "shipping_message",
             "created_at",
             "updated_at",
         )
@@ -110,6 +114,7 @@ class CartSerializer(serializers.ModelSerializer):
                 "currency": total["currency"],
                 "subtotal": _money(total["subtotal"]),
                 "discount": _money(total["discount"]),
+                "shipping": _money(total.get("shipping", Decimal("0.00"))),
                 "total": _money(total["total"]),
             }
             for total in self._pricing(obj).totals
@@ -143,6 +148,18 @@ class CartSerializer(serializers.ModelSerializer):
     def get_coupon_message(self, obj: Cart) -> str | None:
         return self._pricing(obj).coupon_message
 
+    def get_shipping_method(self, obj: Cart) -> dict | None:
+        method = self._pricing(obj).shipping_method
+        if method is None:
+            return None
+        from apps.shipping.serializers import ShippingMethodSerializer
+        data = ShippingMethodSerializer(method).data
+        data["shipping_total"] = _money(self._pricing(obj).shipping_total)
+        return data
+
+    def get_shipping_message(self, obj: Cart) -> str | None:
+        return self._pricing(obj).shipping_message
+
 
 class CartItemCreateSerializer(serializers.Serializer):
     product = serializers.SlugRelatedField(
@@ -165,3 +182,7 @@ class CartItemUpdateSerializer(serializers.Serializer):
 
 class CartCouponSerializer(serializers.Serializer):
     code = serializers.CharField(max_length=64, allow_blank=False)
+
+
+class CartShippingSerializer(serializers.Serializer):
+    code = serializers.SlugField(max_length=50, allow_blank=False)

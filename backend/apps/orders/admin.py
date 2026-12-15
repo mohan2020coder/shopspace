@@ -26,6 +26,10 @@ class OrderAdmin(admin.ModelAdmin):
         "user",
         "status",
         "currency",
+        "shipping_total",
+        "shipping_method_code",
+        "shipping_method_name",
+        "shipping_rate",
         "total",
         "placed_at",
     )

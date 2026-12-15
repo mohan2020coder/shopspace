@@ -345,7 +345,7 @@ export default function OrderDetailPage() {
               </div>
             )}
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-slate-500">Shipping</dt>
+              <dt className="text-slate-500">Shipping{order.shipping_method_name ? ` (${order.shipping_method_name})` : ""}</dt>
               <dd className="font-semibold text-slate-900">
                 {Number(order.shipping_total) > 0
                   ? formatMoney(order.shipping_total, order.currency)
@@ -388,6 +388,56 @@ export default function OrderDetailPage() {
                   ? "Continue payment"
                   : "Pay now"}
               </Link>
+            )}
+          </div>
+
+          <div className="mt-4 rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Delivery timeline</p>
+            {(() => {
+              const steps = [
+                { key: "pending", label: "Order placed", done: true, at: order.placed_at },
+                { key: "confirmed", label: "Confirmed", done: ["confirmed","processing","shipped","delivered"].includes(order.status), at: null },
+                { key: "processing", label: "Packed / processing", done: ["processing","shipped","delivered"].includes(order.status), at: null },
+                { key: "shipped", label: "Shipped", done: ["shipped","delivered"].includes(order.status), at: order.shipment?.shipped_at || null },
+                { key: "delivered", label: "Delivered", done: order.status === "delivered", at: order.shipment?.delivered_at || order.delivered_at || null },
+              ];
+              if (order.status === "cancelled") {
+                return <p className="mt-2 text-sm font-semibold text-rose-600">Order cancelled{order.cancelled_at ? ` ? ${formatOrderDate(order.cancelled_at)}` : ""}</p>;
+              }
+              return (
+                <ol className="mt-3 space-y-3">
+                  {steps.map((s, i) => (
+                    <li key={s.key} className="flex gap-3">
+                      <div className="flex flex-col items-center">
+                        <span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold ${s.done ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500"}`}>{s.done ? "?" : i+1}</span>
+                        {i < steps.length - 1 && <span className={`mt-1 h-6 w-px ${s.done ? "bg-emerald-300" : "bg-slate-200"}`} />}
+                      </div>
+                      <div className="pb-1">
+                        <p className={`text-sm font-semibold ${s.done ? "text-slate-900" : "text-slate-400"}`}>{s.label}</p>
+                        {s.at && <p className="text-xs text-slate-500">{formatOrderDate(s.at)}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              );
+            })()}
+
+            {order.shipment ? (
+              <div className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                <p className="font-semibold text-slate-900">{order.shipment.status_label}</p>
+                <p className="mt-1">{order.shipment.carrier ? `Carrier: ${order.shipment.carrier}` : "Carrier pending"}{order.shipment.tracking_number ? ` ? ${order.shipment.tracking_number}` : ""}</p>
+                {order.shipment.tracking_url && <a href={order.shipment.tracking_url} target="_blank" rel="noreferrer" className="mt-1 inline-block font-semibold text-brand hover:underline">Track package</a>}
+                {order.shipment.estimated_delivery_date && <p className="mt-1">ETA: {order.shipment.estimated_delivery_date}</p>}
+                {order.shipment.events?.length > 0 && (
+                  <ul className="mt-3 space-y-2">
+                    {order.shipment.events.map(ev => (
+                      <li key={ev.id} className="rounded-lg bg-slate-50 px-2.5 py-2"><span className="font-semibold text-slate-800">{ev.status.replaceAll('_',' ')}</span> ? {formatOrderDate(ev.occurred_at)}{ev.location ? ` ? ${ev.location}` : ""}{ev.description ? <span className="block text-slate-500">{ev.description}</span> : null}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : (
+              <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">Tracking details will appear here once the order is shipped.</p>
             )}
           </div>
 

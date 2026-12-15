@@ -199,6 +199,9 @@ export type PaymentAttemptStatus =
   | "cancelled"
   | "refunded";
 
+
+export interface ShipmentEvent { id:number; status:string; description:string; location:string; occurred_at:string; created_by_email:string; }
+export interface Shipment { carrier:string; tracking_number:string; tracking_url:string; status:string; status_label:string; estimated_delivery_date:string|null; shipped_at:string|null; delivered_at:string|null; events:ShipmentEvent[]; created_at:string; updated_at:string; }
 export interface OrderItem {
   id: number;
   product: number | null;
@@ -237,6 +240,7 @@ export interface AdminOrder {
   coupon_code: string;
   coupon_discount: string;
   shipping_total: string;
+  shipping_method_name?: string;
   total: string;
   shipping_name: string;
   shipping_phone: string;
@@ -249,6 +253,7 @@ export interface AdminOrder {
   customer_note: string;
   items: OrderItem[];
   item_count: number;
+  shipment?: Shipment | null;
   placed_at: string;
   paid_at: string | null;
   updated_at: string;

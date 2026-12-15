@@ -25,6 +25,7 @@ interface CommerceContextValue {
   clearCart: () => Promise<void>;
   applyCoupon: (code: string) => Promise<Cart>;
   removeCoupon: () => Promise<Cart>;
+  setShipping: (code: string) => Promise<Cart>;
   isWishlisted: (productSlug: string) => boolean;
   toggleWishlist: (product: Product) => Promise<boolean>;
 }

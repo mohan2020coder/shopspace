@@ -29,4 +29,9 @@ urlpatterns = [
         ),
         name="cart-coupon",
     ),
+    path(
+        "cart/shipping/",
+        CartViewSet.as_view({"post": "set_shipping_method"}),
+        name="cart-shipping",
+    ),
 ]
