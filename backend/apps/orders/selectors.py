@@ -31,6 +31,7 @@ def order_queryset() -> QuerySet[Order]:
     return Order.objects.select_related("user").prefetch_related(
         Prefetch("items", queryset=_items()),
         Prefetch("shipment", queryset=_shipment_qs()),
+        "return_requests",
     )
 
 
@@ -48,6 +49,7 @@ def seller_order_queryset(user) -> QuerySet[Order]:
         .filter(items__seller=user)
         .distinct()
         .prefetch_related(
+            "return_requests",
             Prefetch("shipment", queryset=_shipment_qs()),
             Prefetch(
                 "items",

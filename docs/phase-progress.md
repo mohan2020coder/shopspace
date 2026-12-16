@@ -14,8 +14,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 7 | Promotions and Discounts | ✅ |
 | 8 | Checkout and Order Management | ✅ |
 | 9 | Payment Gateway | Done |
-| 10 | Shipping and Delivery | ⬜ |
-| 11 | Returns and Refunds | ⬜ |
+| 10 | Shipping and Delivery | done |
+| 11 | Returns and Refunds | in progress |
 | 12 | Reviews and Ratings | ⬜ |
 | 13 | Marketplace Commission and Settlements | ⬜ |
 | 14 | Admin Portal | ⬜ |
@@ -334,3 +334,14 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - Delivery tracking, live payment providers, refunds, shipping charges and automated
   cancellation restock reporting are deferred to later phases; cancellation already
   restocks committed units.
+
+## Phase 11 checklist (started)
+
+- [x] eturns app: ReturnRequest model + migration + admin registration
+- [x] Customer endpoints: list/create/detail/cancel return requests (/api/returns/)
+- [x] Admin endpoints: list/detail/status (/api/admin/returns/)
+- [x] Seller endpoints: list/detail/status for manageable orders (/api/seller/returns/)
+- [x] Refund transition marks paid payment refunded and order/payment refunded
+- [ ] UI: customer return request on delivered paid order; admin/seller returns management pages
+- [ ] Apply migrations and run backend tests in project Docker env
+- [ ] End-to-end smoke test (request -> approve/receive -> refund)

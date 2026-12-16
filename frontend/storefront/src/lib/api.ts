@@ -317,3 +317,15 @@ export const wishlistApi = {
     );
   },
 };
+
+export const returnsApi = {
+  async list(): Promise<Paginated<import("./types").ReturnRequest>> {
+    return apiRequest<Paginated<import("./types").ReturnRequest>>("/api/returns/");
+  },
+  async create(input: { order_number: string; reason: string; details?: string }): Promise<import("./types").ReturnRequest> {
+    return apiRequest<import("./types").ReturnRequest>("/api/returns/", { method: "POST", body: input });
+  },
+  async cancel(id: number): Promise<import("./types").ReturnRequest> {
+    return apiRequest<import("./types").ReturnRequest>(`/api/returns/${id}/cancel/`, { method: "POST" });
+  },
+};

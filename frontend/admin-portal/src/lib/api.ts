@@ -352,3 +352,17 @@ export const couponsApi = {
     });
   },
 };
+
+export const returnsApi = {
+  async list(params: { q?: string; status?: string; page?: number; page_size?: number } = {}): Promise<Paginated<import("./types").ReturnRequest>> {
+    const search = new URLSearchParams();
+    if (params.q?.trim()) search.set("q", params.q.trim());
+    if (params.status) search.set("status", params.status);
+    search.set("page", String(params.page ?? 1));
+    search.set("page_size", String(params.page_size ?? 20));
+    return apiRequest<Paginated<import("./types").ReturnRequest>>(`/api/admin/returns/?${search.toString()}`);
+  },
+  async setStatus(id: number, payload: { status: string; admin_note?: string }): Promise<import("./types").ReturnRequest> {
+    return apiRequest<import("./types").ReturnRequest>(`/api/admin/returns/${id}/status/`, { method: "POST", body: payload });
+  },
+};

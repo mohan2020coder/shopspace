@@ -37,6 +37,7 @@ class OrderSerializer(serializers.ModelSerializer):
     item_count = serializers.SerializerMethodField()
     customer = serializers.SerializerMethodField()
     shipment = ShipmentSerializer(read_only=True)
+    latest_return = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -68,6 +69,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "items",
             "item_count",
             "shipment",
+            "latest_return",
             "placed_at",
             "paid_at",
             "updated_at",
@@ -88,6 +90,20 @@ class OrderSerializer(serializers.ModelSerializer):
             "last_name": obj.user.last_name,
         }
 
+    def get_latest_return(self, obj: Order):
+        rr = obj.return_requests.order_by("-created_at").first()
+        if rr is None:
+            return None
+        return {
+            "id": rr.id,
+            "status": rr.status,
+            "reason": rr.reason,
+            "refund_amount": str(rr.refund_amount),
+            "currency": rr.currency,
+            "requested_at": rr.requested_at,
+            "refunded_at": rr.refunded_at,
+        }
+
 
 class SellerOrderSerializer(serializers.ModelSerializer):
     items = serializers.SerializerMethodField()
@@ -97,6 +113,7 @@ class SellerOrderSerializer(serializers.ModelSerializer):
     seller_total = serializers.SerializerMethodField()
     can_manage_status = serializers.SerializerMethodField()
     shipment = ShipmentSerializer(read_only=True)
+    latest_return = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -123,6 +140,7 @@ class SellerOrderSerializer(serializers.ModelSerializer):
             "seller_total",
             "can_manage_status",
             "shipment",
+            "latest_return",
             "placed_at",
             "paid_at",
             "updated_at",
@@ -165,6 +183,12 @@ class SellerOrderSerializer(serializers.ModelSerializer):
         if not user or not getattr(user, "is_authenticated", False):
             return False
         return selectors.seller_can_manage(obj, user)
+
+    def get_latest_return(self, obj: Order):
+        rr = obj.return_requests.order_by("-created_at").first()
+        if rr is None:
+            return None
+        return {"id": rr.id, "status": rr.status, "reason": rr.reason, "refund_amount": str(rr.refund_amount), "currency": rr.currency, "requested_at": rr.requested_at, "refunded_at": rr.refunded_at}
 
 
 class CheckoutSerializer(serializers.Serializer):

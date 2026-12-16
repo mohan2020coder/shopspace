@@ -142,6 +142,16 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     return nextCart;
   }, [user]);
 
+  const setShipping = useCallback(
+    async (code: string) => {
+      if (!user) throw new Error("Please sign in to update shipping.");
+      const nextCart = await cartApi.setShipping(code);
+      setCart(nextCart);
+      return nextCart;
+    },
+    [user],
+  );
+
   const isWishlisted = useCallback(
     (productSlug: string) =>
       wishlist.some((item) => item.product.slug === productSlug),
@@ -183,6 +193,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         clearCart,
         applyCoupon,
         removeCoupon,
+        setShipping,
         isWishlisted,
         toggleWishlist,
       }}

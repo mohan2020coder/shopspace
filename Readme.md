@@ -33,7 +33,7 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phases 0–9 are complete. Phase 10 (shipping and delivery) is next.
+Phases 0�10 are complete. Phase 11 (returns and refunds) is in progress.
 
 ### Test accounts (development only)
 

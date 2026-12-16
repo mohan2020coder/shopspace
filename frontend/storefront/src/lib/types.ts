@@ -326,9 +326,19 @@ export interface Order {
   items: OrderItem[];
   item_count: number;
   shipment: Shipment | null;
+  latest_return?: {
+    id: number;
+    status: string;
+    reason: string;
+    refund_amount: string;
+    currency: string;
+    requested_at: string;
+    refunded_at: string | null;
+  } | null;
   placed_at: string;
   paid_at: string | null;
   updated_at: string;
+  delivered_at?: string | null;
   cancelled_at: string | null;
   cancellation_reason: string;
 }
@@ -370,4 +380,21 @@ export interface CheckoutInput {
   shipping_postal_code: string;
   shipping_country?: string;
   customer_note?: string;
+}
+export interface ReturnRequest {
+  id: number;
+  order_number: string;
+  status: "requested" | "approved" | "rejected" | "received" | "refunded" | "cancelled";
+  reason: string;
+  details: string;
+  admin_note: string;
+  refund_amount: string;
+  currency: string;
+  requested_at: string;
+  resolved_at: string | null;
+  refunded_at: string | null;
+  customer_email: string;
+  customer_name: string;
+  created_at: string;
+  updated_at: string;
 }

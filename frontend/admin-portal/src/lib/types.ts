@@ -304,3 +304,20 @@ export interface SellerProfile {
   created_at: string;
   updated_at: string;
 }
+export interface ReturnRequest {
+  id: number;
+  order_number: string;
+  status: "requested" | "approved" | "rejected" | "received" | "refunded" | "cancelled";
+  reason: string;
+  details: string;
+  admin_note: string;
+  refund_amount: string;
+  currency: string;
+  requested_at: string;
+  resolved_at: string | null;
+  refunded_at: string | null;
+  customer_email: string;
+  customer_name: string;
+  created_at: string;
+  updated_at: string;
+}

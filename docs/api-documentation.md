@@ -482,3 +482,18 @@ Requires an admin JWT.
 - JSON request/response bodies.
 - Validation errors use DRF's standard `400` field-error format.
 - Access is controlled server-side; frontend route guards are convenience only.
+
+## Returns and refunds
+
+Returns are requested by the customer for a delivered, paid order. Admins/sellers (for manageable orders) review and can move the return through equested -> approved -> received -> refunded (or reject/cancel). Refunding marks the paid payment as refunded and the order/payment status as refunded.
+
+- GET /api/returns/ - list the current customer's return requests.
+- POST /api/returns/ - create a return request. Body: { "order_number": "SS-...", "reason": "...", "details": "..." }.
+- GET /api/returns/{id}/ - return detail (owner).
+- POST /api/returns/{id}/cancel/ - cancel an open request (owner).
+
+### Admin / seller
+- GET /api/admin/returns/ - list/filter all return requests (status, q).
+- GET /api/admin/returns/{id}/ - detail.
+- POST /api/admin/returns/{id}/status/ - body { "status": "approved|rejected|received|refunded|cancelled", "admin_note": "..." }.
+- GET /api/seller/returns/ and POST /api/seller/returns/{id}/status/ - same shape, limited to manageable (non-mixed) seller orders.

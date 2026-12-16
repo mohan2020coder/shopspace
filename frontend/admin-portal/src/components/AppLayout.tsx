@@ -93,6 +93,7 @@ function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: str
 const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Dashboard", icon: "dashboard", end: true },
   { to: "/orders", label: "Orders", icon: "orders" },
+  { to: "/returns", label: "Returns", icon: "orders" },
   { to: "/payments", label: "Payments", icon: "payments" },
   { to: "/sellers", label: "Sellers", icon: "store" },
   { to: "/products", label: "Catalog", icon: "catalog" },

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { apiErrorMessage, ordersApi } from "@/lib/api";
+import { returnsApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatMoney, initials } from "@/lib/format";
 import {
@@ -24,6 +25,11 @@ export default function OrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+
+  const [returnReason, setReturnReason] = useState("");
+  const [returnDetails, setReturnDetails] = useState("");
+  const [returning, setReturning] = useState(false);
+  const [returnMsg, setReturnMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!number) return;
@@ -209,6 +215,24 @@ export default function OrderDetailPage() {
           >
             {order.payment_status === "pending" ? "Continue payment" : "Pay now"}
           </Link>
+        </div>
+      )}
+
+      {order.status === "delivered" && order.payment_status === "paid" && !order.latest_return && (
+        <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-bold text-slate-900">Request a return / refund</h2>
+          <p className="mt-1 text-xs text-slate-500">Delivered and paid orders can request a return.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <input value={returnReason} onChange={(e)=>setReturnReason(e.target.value)} placeholder="Reason (required)" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input value={returnDetails} onChange={(e)=>setReturnDetails(e.target.value)} placeholder="Details (optional)" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          {returnMsg && <p className="mt-2 text-xs text-slate-600">{returnMsg}</p>}
+          <button type="button" disabled={returning || !returnReason.trim()} onClick={async ()=>{ if(!order) return; setReturning(true); setReturnMsg(null); try{ await returnsApi.create({order_number: order.number, reason: returnReason.trim(), details: returnDetails.trim()}); setReturnMsg("Return request submitted."); await load(); } catch(err){ setReturnMsg(apiErrorMessage(err, "Could not submit return request.")); } finally { setReturning(false); } }} className="mt-3 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-60">{returning?"Submitting...":"Submit return request"}</button>
+        </section>
+      )}
+      {order.latest_return && (
+        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+          <span className="font-semibold">Return:</span> {order.latest_return.status} - {order.latest_return.reason}
         </div>
       )}
 
