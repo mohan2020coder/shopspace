@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ProductActions } from "@/components/product-actions";
 import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
+import { ProductReviews } from "@/components/product-reviews";
 import { StockBadge } from "@/components/stock-badge";
 import { getProduct, getProducts } from "@/lib/catalog";
 import { discountPercent, formatMoney, initials } from "@/lib/format";
@@ -260,6 +261,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           </div>
         </section>
       )}
+
+      <ProductReviews productSlug={product.slug} />
 
       {relatedProducts.length > 0 && (
         <section className="mt-14 border-t border-slate-200 pt-10">

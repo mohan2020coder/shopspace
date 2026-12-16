@@ -60,6 +60,8 @@ class ProductListSerializer(serializers.ModelSerializer):
     discount_amount = serializers.SerializerMethodField()
     discount_percent = serializers.SerializerMethodField()
     promotion = serializers.SerializerMethodField()
+    rating_average = serializers.SerializerMethodField()
+    rating_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -83,6 +85,8 @@ class ProductListSerializer(serializers.ModelSerializer):
             "primary_image",
             "stock_status",
             "available_quantity",
+            "rating_average",
+            "rating_count",
             "created_at",
         )
         read_only_fields = fields
@@ -126,6 +130,13 @@ class ProductListSerializer(serializers.ModelSerializer):
     def get_available_quantity(self, obj: Product) -> int:
         inventory = self._inventory(obj)
         return inventory.available_quantity if inventory else 0
+
+    def get_rating_average(self, obj: Product):
+        avg = getattr(obj, "rating_average_annotated", None)
+        return round(float(avg), 2) if avg is not None else None
+
+    def get_rating_count(self, obj: Product) -> int:
+        return int(getattr(obj, "rating_count_annotated", 0) or 0)
 
     def get_primary_image(self, obj: Product):
         images = list(obj.images.all())

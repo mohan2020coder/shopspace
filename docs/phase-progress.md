@@ -337,11 +337,21 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 
 ## Phase 11 checklist (started)
 
-- [x] eturns app: ReturnRequest model + migration + admin registration
+- [x] `returns` app: ReturnRequest model + migration + admin registration
 - [x] Customer endpoints: list/create/detail/cancel return requests (/api/returns/)
 - [x] Admin endpoints: list/detail/status (/api/admin/returns/)
 - [x] Seller endpoints: list/detail/status for manageable orders (/api/seller/returns/)
 - [x] Refund transition marks paid payment refunded and order/payment refunded
-- [ ] UI: customer return request on delivered paid order; admin/seller returns management pages
+- [x] UI: customer return request on delivered paid order; admin/seller returns management pages
 - [ ] Apply migrations and run backend tests in project Docker env
 - [ ] End-to-end smoke test (request -> approve/receive -> refund)
+
+## Phase 12 checklist (started)
+
+- [x] `reviews` app: `Review` model (1/user/product, rating 1-5, verified-purchase flag) + migration/admin
+- [x] Product review API: `GET/POST /api/products/{slug}/reviews/` (public read, auth create)
+- [x] Review manage API: `PATCH/DELETE /api/reviews/{id}/`, `GET /api/my/reviews/`
+- [x] Catalog products expose `rating_average` / `rating_count` (approved reviews only)
+- [x] Storefront: product detail reviews list + submit form; ratings shown from real data
+- [ ] Admin moderation UI / review reporting
+- [ ] End-to-end smoke test (create review, verify summary on product list/detail)

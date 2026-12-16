@@ -28,10 +28,10 @@ def make_order(user, **kwargs):
 
 
 @pytest.mark.django_db
-def test_customer_can_request_return_for_delivered_paid_order(auth_client, customer):
+def test_customer_can_request_return_for_delivered_paid_order(api, customer):
     order = make_order(customer)
     Payment.objects.create(order=order, provider="sandbox", provider_order_id="o1", amount=order.total, currency=order.currency, status=Payment.Status.PAID)
-    auth_client.force_authenticate(user=customer)
-    res = auth_client.post(reverse("returns:return-list"), {"order_number": order.number, "reason": "Damaged"}, format="json")
+    api.force_authenticate(user=customer)
+    res = api.post(reverse("returns:return-list"), {"order_number": order.number, "reason": "Damaged"}, format="json")
     assert res.status_code == 201
     assert res.data["status"] == "requested"

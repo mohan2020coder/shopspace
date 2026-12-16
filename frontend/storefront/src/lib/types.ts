@@ -116,6 +116,8 @@ export interface Product {
   primary_image: ProductImage | null;
   stock_status: StockStatus;
   available_quantity: number;
+  rating_average: number | null;
+  rating_count: number;
   created_at: string;
   short_description?: string;
   description?: string;
@@ -397,4 +399,22 @@ export interface ReturnRequest {
   customer_name: string;
   created_at: string;
   updated_at: string;
+}
+export interface Review {
+  id: number;
+  product_slug: string;
+  product_name: string;
+  rating: number;
+  title: string;
+  comment: string;
+  is_verified_purchase: boolean;
+  is_approved: boolean;
+  user_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReviewListResponse {
+  summary: { rating_average: number | null; rating_count: number };
+  results: Review[];
 }

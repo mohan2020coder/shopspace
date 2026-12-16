@@ -329,3 +329,12 @@ export const returnsApi = {
     return apiRequest<import("./types").ReturnRequest>(`/api/returns/${id}/cancel/`, { method: "POST" });
   },
 };
+
+export const reviewsApi = {
+  async list(productSlug: string): Promise<import("./types").ReviewListResponse> {
+    return apiRequest<import("./types").ReviewListResponse>(`/api/products/${encodeURIComponent(productSlug)}/reviews/`, {}, { auth: false });
+  },
+  async create(productSlug: string, input: { rating: number; title?: string; comment?: string }): Promise<import("./types").Review> {
+    return apiRequest<import("./types").Review>(`/api/products/${encodeURIComponent(productSlug)}/reviews/`, { method: "POST", body: input });
+  },
+};

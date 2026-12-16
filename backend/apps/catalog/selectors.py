@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
-from django.db.models import Q, QuerySet
+from django.db.models import Avg, Count, Q, QuerySet
+from django.db.models.functions import Coalesce
 
 from apps.categories.models import Category
 
@@ -22,9 +23,16 @@ ORDERING_CHOICES = {
 
 
 def product_queryset(*, include_all: bool = False) -> QuerySet[Product]:
-    queryset = Product.objects.select_related(
-        "seller", "seller__seller_profile", "category", "brand", "inventory"
-    ).prefetch_related("images")
+    queryset = (
+        Product.objects.select_related(
+            "seller", "seller__seller_profile", "category", "brand", "inventory"
+        )
+        .prefetch_related("images")
+        .annotate(
+            rating_count_annotated=Count("reviews", filter=Q(reviews__is_approved=True), distinct=True),
+            rating_average_annotated=Avg("reviews__rating", filter=Q(reviews__is_approved=True)),
+        )
+    )
     if not include_all:
         queryset = queryset.filter(status=Product.Status.ACTIVE)
     return queryset

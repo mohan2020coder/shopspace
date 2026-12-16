@@ -497,3 +497,15 @@ Returns are requested by the customer for a delivered, paid order. Admins/seller
 - GET /api/admin/returns/{id}/ - detail.
 - POST /api/admin/returns/{id}/status/ - body { "status": "approved|rejected|received|refunded|cancelled", "admin_note": "..." }.
 - GET /api/seller/returns/ and POST /api/seller/returns/{id}/status/ - same shape, limited to manageable (non-mixed) seller orders.
+
+## Reviews and ratings
+
+Reviews are real customer feedback (no fabricated counts). One review per user per product. is_verified_purchase is set when the user has a delivered order containing the product.
+
+- GET /api/products/{slug}/reviews/ - public. Returns { "summary": { "rating_average", "rating_count" }, "results": [...] } (approved reviews).
+- POST /api/products/{slug}/reviews/ - auth required. Body: { "rating": 1-5, "title": "...", "comment": "..." }.
+- PATCH /api/reviews/{id}/ - owner/admin. Update rating/title/comment (is_approved admin-only).
+- DELETE /api/reviews/{id}/ - owner/admin.
+- GET /api/my/reviews/ - current user's reviews.
+
+Product list/detail responses now include ating_average and ating_count (approved reviews only).
