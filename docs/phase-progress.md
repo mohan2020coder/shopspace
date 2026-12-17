@@ -364,5 +364,29 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] Existing paid/refunded order lines backfilled with commission records via data migration
 - [x] Admin/seller APIs: commission lists, seller summary, settlements; admin creates/pays settlements
 - [x] UI: seller commissions/settlements pages; admin commissions/settlements with pay action
+- [x] Commission rate config: product/category/seller/default precedence (admin-only); category/product commission fields + migrations
+- [x] Admin portal: Categories/Brands CRUD + commission UI; product edit/approve/reject/delete UI
 - [x] Migrations applied; `manage.py check` clean; targeted pytest suite passes
 - [ ] End-to-end smoke test (payment -> commission -> settlement -> paid) and full regression suite
+
+## Phase 14/Marketplace control note (product approval)
+
+- [x] Product approval workflow for multi-vendor safety: statuses `draft/pending/active/rejected/archived`
+- [x] Sellers cannot publish directly; they can save draft or submit for review
+- [x] Seller edits to active products are moved back to `pending` (re-approval required); seller can archive/draft
+- [x] Admin can approve (`active`), reject (`rejected`), edit, feature, set commission overrides, delete
+- [x] Public/storefront catalog remains active-products only
+- [x] Catalog tests updated and passing
+
+## Phase 15 checklist (started)
+
+- [x] Celery app/config (`config/celery.py`, settings, Redis broker/result backend)
+- [x] `celery-worker` Docker Compose service
+- [x] `notifications` app: `Notification` model/migration/admin/API
+- [x] In-app notification endpoints: list, unread-count, read, read-all (`/api/notifications/*`)
+- [x] Signal-driven notifications: order placed/status, payment status, return request/status, product review
+- [x] Email delivery task (`send_notification_email_task`) via Celery; console email backend by default
+- [ ] Notification UI in storefront/seller/admin portals
+- [ ] Reservation-expiry/scheduled cleanup jobs
+- [ ] Real SMTP/provider config and delivery templates
+- [ ] End-to-end smoke tests for async delivery

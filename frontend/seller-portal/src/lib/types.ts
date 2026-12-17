@@ -75,7 +75,7 @@ export interface BrandOption {
   slug: string;
 }
 
-export type ProductStatus = "draft" | "active" | "archived";
+export type ProductStatus = "draft" | "pending" | "active" | "rejected" | "archived";
 
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock" | "backorder";
 
@@ -314,3 +314,15 @@ export type CommissionSummary = {
   settled_by_currency: CommissionCurrencyBucket[];
 };
 
+
+
+export interface NotificationItem {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  is_read: boolean;
+  read_at: string | null;
+  created_at: string;
+}

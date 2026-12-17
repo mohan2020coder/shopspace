@@ -240,6 +240,19 @@ class ProductWriteSerializer(serializers.ModelSerializer):
                 attrs["is_featured"] = False
             else:
                 attrs.pop("is_featured", None)
+            # Sellers submit products for admin review; only admins can publish/reject.
+            requested_status = attrs.get("status")
+            allowed = {Product.Status.DRAFT, Product.Status.PENDING, Product.Status.ARCHIVED}
+            if requested_status in {Product.Status.ACTIVE, Product.Status.REJECTED}:
+                raise serializers.ValidationError({"status": "Sellers can save drafts or submit products for review. Only admins can publish or reject products."})
+            if requested_status is not None and requested_status not in allowed:
+                raise serializers.ValidationError({"status": "Invalid status."})
+            if self.instance is None and requested_status is None:
+                attrs["status"] = Product.Status.DRAFT
+            # If seller edits a live/pending-reviewed product without explicitly archiving/drafting, keep review flow explicit.
+            if self.instance is not None and self.instance.status == Product.Status.ACTIVE and requested_status not in {Product.Status.ARCHIVED, Product.Status.DRAFT}:
+                # Any seller edit to an active product requires re-approval.
+                attrs["status"] = Product.Status.PENDING
         elif self.instance is None and not attrs.get("seller"):
             raise serializers.ValidationError({"seller": "Seller is required."})
 

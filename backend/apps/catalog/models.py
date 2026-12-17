@@ -11,7 +11,9 @@ from django.db.models import F, Q
 class Product(models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
+        PENDING = "pending", "Pending review"
         ACTIVE = "active", "Active"
+        REJECTED = "rejected", "Rejected"
         ARCHIVED = "archived", "Archived"
 
     seller = models.ForeignKey(

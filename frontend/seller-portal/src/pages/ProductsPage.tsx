@@ -21,7 +21,7 @@ import type { Product, ProductInput, ProductStatus } from "../lib/types";
 
 type Filter = "all" | ProductStatus;
 
-const filters: Filter[] = ["all", "active", "draft", "archived"];
+const filters: Filter[] = ["all", "pending", "active", "rejected", "draft", "archived"];
 
 export default function ProductsPage() {
   const queryClient = useQueryClient();
@@ -164,6 +164,7 @@ export default function ProductsPage() {
         </Notice>
       )}
 
+      <Notice tone="info" title="Product approval">Sellers submit products for review. Only admin can publish/reject. Commission is set by admin.</Notice>
       {pageError && (
         <Notice tone="error" title="Could not complete that action" onDismiss={() => setPageError(null)}>
           {pageError}

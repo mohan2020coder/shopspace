@@ -79,6 +79,7 @@ def test_seller_creates_product_under_own_account(
         category,
         name="Seller Mouse",
         sku="SM-001",
+        status="draft",  # sellers cannot publish directly
     )
 
     response = api.post(reverse(LIST), payload, format="json")
@@ -87,7 +88,20 @@ def test_seller_creates_product_under_own_account(
     body = response.json()
     assert body["seller"]["id"] == seller.pk
     assert body["seller"]["email"] == seller.email
+    assert body["status"] == "draft"
     assert Product.objects.get(slug=body["slug"]).seller_id == seller.pk
+
+
+@pytest.mark.django_db
+def test_seller_cannot_publish_product_directly(api, seller, make_category):
+    category = make_category(name="Mice", slug="mice")
+    api.force_authenticate(seller)
+    payload = product_payload(seller, category, name="Seller Publish", sku="SP-001", status="active")
+
+    response = api.post(reverse(LIST), payload, format="json")
+
+    assert response.status_code == 400
+    assert "status" in response.json()
 
 
 @pytest.mark.django_db
@@ -99,6 +113,7 @@ def test_seller_cannot_set_featured_flag(api, seller, make_category):
         category,
         name="Seller Featured",
         sku="SF-001",
+        status="draft",
         is_featured=True,
     )
 

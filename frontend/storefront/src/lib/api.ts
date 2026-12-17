@@ -338,3 +338,19 @@ export const reviewsApi = {
     return apiRequest<import("./types").Review>(`/api/products/${encodeURIComponent(productSlug)}/reviews/`, { method: "POST", body: input });
   },
 };
+
+
+export const notificationsApi = {
+  async list(): Promise<{ unread_count: number; results: import("./types").NotificationItem[] }> {
+    return apiRequest<{ unread_count: number; results: import("./types").NotificationItem[] }>("/api/notifications/");
+  },
+  async unreadCount(): Promise<{ unread_count: number }> {
+    return apiRequest<{ unread_count: number }>("/api/notifications/unread-count/");
+  },
+  async markRead(id: number): Promise<import("./types").NotificationItem> {
+    return apiRequest<import("./types").NotificationItem>(`/api/notifications/${id}/read/`, { method: "POST" });
+  },
+  async markAllRead(): Promise<{ updated: number }> {
+    return apiRequest<{ updated: number }>("/api/notifications/read-all/", { method: "POST" });
+  },
+};

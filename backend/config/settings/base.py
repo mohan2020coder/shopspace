@@ -59,6 +59,7 @@ LOCAL_APPS = [
     "apps.returns",
     "apps.reviews",
     "apps.commissions",
+    "apps.notifications",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -189,8 +190,16 @@ PAYMENT_SANDBOX_ENABLED = env.bool(
     default=DEBUG,
 )
 
-# --- Redis --------------------------------------------------------------
+# --- Redis / Celery -----------------------------------------------------
 REDIS_URL = env("REDIS_URL", default="redis://redis:6379/0")
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL)
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=REDIS_URL)
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
 
 # --- MinIO / S3-compatible storage (wired up later) ---------------------
 MINIO_ENDPOINT = env("MINIO_ENDPOINT", default="http://minio:9000")

@@ -339,6 +339,8 @@ export const sellerStatusTone: Record<string, Tone> = {
 
 export const productStatusTone: Record<string, Tone> = {
   active: "emerald",
-  draft: "amber",
+  pending: "amber",
+  rejected: "rose",
+  draft: "slate",
   archived: "slate",
 };

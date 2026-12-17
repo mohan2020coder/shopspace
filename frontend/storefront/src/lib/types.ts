@@ -418,3 +418,15 @@ export interface ReviewListResponse {
   summary: { rating_average: number | null; rating_count: number };
   results: Review[];
 }
+
+
+export interface NotificationItem {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  is_read: boolean;
+  read_at: string | null;
+  created_at: string;
+}

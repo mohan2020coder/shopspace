@@ -188,6 +188,14 @@ ignores any other seller id. Sellers attempting to modify another seller's produ
 receive `403` (active) or `404` (non-visible). Admins must provide `seller` when
 creating a product and may reassign it.
 
+Product approval workflow (multi-vendor safety): product `status` is one of
+`draft`, `pending`, `active`, `rejected`, `archived`. Approved sellers can create
+products but cannot publish them: seller writes may set only `draft`, `pending` or
+`archived`; requesting `active`/`rejected` (or editing an `active` product) is
+rejected and/or routed back to `pending` for admin review. Only admins can set
+`active` (approve/publish) or `rejected`. Public catalog and storefront expose
+`active` products only.
+
 `is_featured` is admin-curated. Products created by sellers are always stored with
 `is_featured=false`, and seller updates cannot change it. Admins can toggle the flag
 through `PATCH /api/products/{slug}/` or from the admin portal's Catalog page. The
@@ -485,7 +493,8 @@ Requires an admin JWT.
 
 ## Returns and refunds
 
-Returns are requested by the customer for a delivered, paid order. Admins/sellers (for manageable orders) review and can move the return through equested -> approved -> received -> refunded (or reject/cancel). Refunding marks the paid payment as refunded and the order/payment status as refunded.
+Returns are requested by the customer for a delivered, paid order. Admins/sellers (for manageable orders) review and can move the return through 
+equested -> approved -> received -> refunded (or reject/cancel). Refunding marks the paid payment as refunded and the order/payment status as refunded.
 
 - GET /api/returns/ - list the current customer's return requests.
 - POST /api/returns/ - create a return request. Body: { "order_number": "SS-...", "reason": "...", "details": "..." }.
@@ -508,14 +517,18 @@ Reviews are real customer feedback (no fabricated counts). One review per user p
 - DELETE /api/reviews/{id}/ - owner/admin.
 - GET /api/my/reviews/ - current user's reviews.
 
-Product list/detail responses now include ating_average and ating_count (approved reviews only).
+Product list/detail responses now include 
+ating_average and 
+ating_count (approved reviews only).
 
 ## Marketplace commissions and settlements
 
-Commission is calculated from immutable order line totals at payment time using the
-seller's SellerProfile.commission_rate (default 10%). Customer shipping is not
+Commission is calculated from immutable order line totals at payment time. Rate
+precedence: product `commission_rate` > category `commission_rate` > seller
+`SellerProfile.commission_rate` (default 10%). Rates are admin-managed (seller
+writes are ignored); product override is admin-only. Customer shipping is not
 commissionable in this phase. Refunding an order marks pending commission records
-efunded; settled records are not changed.
+refunded; settled records are not changed.
 
 - GET /api/seller/commissions/ - seller's commission records (list/detail).
 - GET /api/seller/commissions/summary/ - pending/settled/refunded counts and earnings.
@@ -524,3 +537,16 @@ commissionable in this phase. Refunding an order marks pending commission record
 - GET /api/admin/settlements/ - all settlements.
 - POST /api/admin/settlements/ - body { \"seller_id\": 2 }: creates a pending settlement from all pending, unsettled records for that seller (single currency only).
 - POST /api/admin/settlements/{id}/pay/ - optional { \"note\": \"Paid by bank transfer\" }: marks settlement paid and its records settled.
+
+
+## Notifications (Phase 15)
+
+In-app notifications are created by signals for order placement/status changes,
+payment status updates, return requests/status changes, and product reviews. Email
+notifications are delivered asynchronously through Celery (`celery-worker` service;
+Redis broker; console email backend by default).
+
+- GET /api/notifications/ - authenticated user's notifications with `unread_count` and `results`.
+- GET /api/notifications/unread-count/ - `{ "unread_count": N }`.
+- POST /api/notifications/read-all/ - marks all notifications read.
+- POST /api/notifications/{id}/read/ - marks one notification read (owner only).

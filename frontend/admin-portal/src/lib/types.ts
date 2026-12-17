@@ -68,7 +68,7 @@ export interface InventoryAdjustment {
 
 export type SellerStatus = "pending" | "approved" | "suspended" | "rejected";
 
-export type ProductStatus = "draft" | "active" | "archived";
+export type ProductStatus = "draft" | "pending" | "active" | "rejected" | "archived";
 
 export interface AdminProduct {
   id: number;
@@ -431,3 +431,15 @@ export type AdminCommissionSummary = CommissionSummary & {
   };
 };
 
+
+
+export interface NotificationItem {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  is_read: boolean;
+  read_at: string | null;
+  created_at: string;
+}

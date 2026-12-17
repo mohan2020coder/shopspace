@@ -31,7 +31,9 @@ const featuredFilters: { value: FeaturedFilter; label: string }[] = [
 
 const statusOptions: { value: ProductStatus | "all"; label: string }[] = [
   { value: "all", label: "All statuses" },
+  { value: "pending", label: "Pending review" },
   { value: "active", label: "Active" },
+  { value: "rejected", label: "Rejected" },
   { value: "draft", label: "Draft" },
   { value: "archived", label: "Archived" },
 ];
@@ -173,7 +175,7 @@ export default function ProductsPage() {
       <PageHeader
         eyebrow="Merchandising"
         title="Catalog"
-        description="Curate the products that appear in the storefront featured section. Only admins can change featured status."
+        description="Review/approve seller products, edit catalog fields, set commission overrides, and curate featured products. Sellers cannot publish directly."
         actions={
           <button
             type="button"
@@ -218,11 +220,11 @@ export default function ProductsPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Name</span><input required value={pForm.name} onChange={e=>setPForm({...pForm,name:e.target.value})} className={inputClass} /></label>
             <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">SKU</span><input required value={pForm.sku} onChange={e=>setPForm({...pForm,sku:e.target.value})} className={inputClass} /></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Category</span><select value={pForm.category} onChange={e=>setPForm({...pForm,category:e.target.value})} className={inputClass}><option value="">Select category</option>{(categoriesQ.data??[]).map(c=><option key={c.slug} value={c.slug}>{c.name}{c.parent?` (${c.parent.name})`:''}</option>)}</select></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Category</span><select value={pForm.category} onChange={e=>setPForm({...pForm,category:e.target.value})} className={inputClass}><option value="">Select category</option>{(categoriesQ.data??[]).map(c=><option key={c.slug} value={c.slug}>{c.name}{c.parent?` (${typeof c.parent==='string'?c.parent:c.parent.name})`:''}</option>)}</select></label>
             <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Brand</span><select value={pForm.brand} onChange={e=>setPForm({...pForm,brand:e.target.value})} className={inputClass}><option value="">No brand</option>{(brandsQ.data??[]).map(b=><option key={b.slug} value={b.slug}>{b.name}</option>)}</select></label>
             <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Price</span><input type="number" min="0" step="0.01" required value={pForm.price} onChange={e=>setPForm({...pForm,price:e.target.value})} className={inputClass} /></label>
             <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Compare-at price</span><input type="number" min="0" step="0.01" value={pForm.compare_at_price} onChange={e=>setPForm({...pForm,compare_at_price:e.target.value})} className={inputClass} /></label>
-            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Status</span><select value={pForm.status} onChange={e=>setPForm({...pForm,status:e.target.value as ProductStatus})} className={inputClass}><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Status</span><select value={pForm.status} onChange={e=>setPForm({...pForm,status:e.target.value as ProductStatus})} className={inputClass}><option value="draft">Draft</option><option value="pending">Pending review</option><option value="active">Active (approved)</option><option value="rejected">Rejected</option><option value="archived">Archived</option></select></label>
             <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Commission % (blank = category/seller/default)</span><input type="number" min="0" max="100" step="0.01" value={pForm.commission_rate} onChange={e=>setPForm({...pForm,commission_rate:e.target.value})} className={inputClass} placeholder="e.g. 5.00" /></label>
             <label className="block flex items-center gap-2 pt-6"><input type="checkbox" checked={pForm.is_featured} onChange={e=>setPForm({...pForm,is_featured:e.target.checked})} /><span className="text-sm text-slate-700">Featured on storefront</span></label>
             <label className="block sm:col-span-2 lg:col-span-3"><span className="mb-1 block text-xs font-semibold text-slate-700">Short description</span><input value={pForm.short_description} onChange={e=>setPForm({...pForm,short_description:e.target.value})} className={inputClass} /></label>
@@ -369,6 +371,12 @@ export default function ProductsPage() {
                               </span>
                             ) : (
                               <button type="button" onClick={() => startEditCommission(product)} className={smallButton + " mr-2"}>Commission</button>
+                            )}
+                            {product.status === "pending" && (
+                              <>
+                                <button type="button" disabled={busy} onClick={() => void productsApi.update(product.slug,{status:"active"} as any).then(refresh).then(()=>setNotice(`${product.name} approved/published.`)).catch(e=>setError(apiErrorMessage(e)))} className={smallButton + " mr-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50"}>Approve</button>
+                                <button type="button" disabled={busy} onClick={() => void productsApi.update(product.slug,{status:"rejected"} as any).then(refresh).then(()=>setNotice(`${product.name} rejected.`)).catch(e=>setError(apiErrorMessage(e)))} className={smallButton + " mr-2 border-rose-200 text-rose-700 hover:bg-rose-50"}>Reject</button>
+                              </>
                             )}
                             <button type="button" disabled={busy} onClick={() => void deleteProduct(product)} className={"inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60 mr-2"}>Delete</button>
                             <button
