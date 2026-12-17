@@ -39,6 +39,7 @@ class SellerProfileSerializer(serializers.ModelSerializer):
             "logo_url",
             "support_email",
             "phone",
+            "commission_rate",
             "status",
             "approved_at",
             "products_count",
@@ -96,10 +97,11 @@ class SellerSelfUpdateSerializer(serializers.ModelSerializer):
 
 class SellerAdminUpdateSerializer(SellerSelfUpdateSerializer):
     class Meta(SellerSelfUpdateSerializer.Meta):
-        fields = STORE_WRITE_FIELDS + ("status",)
+        fields = STORE_WRITE_FIELDS + ("status", "commission_rate")
         extra_kwargs = {
             **SellerSelfUpdateSerializer.Meta.extra_kwargs,
             "status": {"required": False},
+            "commission_rate": {"required": False},
         }
 
     def update(self, instance, validated_data):

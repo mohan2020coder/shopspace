@@ -93,6 +93,11 @@ def update_return_request(*, return_request: ReturnRequest, actor, data: dict) -
         payment.save(update_fields=("status", "updated_at"))
         order.payment_status = Order.PaymentStatus.REFUNDED
         order.save(update_fields=("payment_status", "updated_at"))
+        try:
+            from apps.commissions.services import mark_order_commissions_refunded
+            mark_order_commissions_refunded(order)
+        except Exception:
+            pass
         rr.refunded_at = now
         rr.resolved_at = now
     elif new_status in {ReturnRequest.Status.REJECTED, ReturnRequest.Status.CANCELLED}:

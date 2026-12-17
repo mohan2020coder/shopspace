@@ -475,3 +475,52 @@ phases that introduce them. See `docs/architecture.md` and each phase note.
 - `DecimalField(max_digits=12, decimal_places=2)` for money (currency handled explicitly later).
 - UTC storage (`USE_TZ = True`).
 - Indexes on foreign keys and frequently filtered/sorted columns, added per phase.
+
+## Phase 13 tables
+
+Commission is derived once from immutable `order_item.line_total` when an order is
+paid; seller rate is configured on `seller_profile.commission_rate` (percent).
+Settlement batches pending commission records per seller and single currency.
+
+```mermaid
+erDiagram
+    SELLER_PROFILE ||--o{ COMMISSION_RECORD : "rate applied"
+    ORDER ||--o{ COMMISSION_RECORD : "has"
+    ORDER_ITEM ||--|| COMMISSION_RECORD : "one per line"
+    SETTLEMENT ||--o{ COMMISSION_RECORD : "batches"
+    USER ||--o{ SETTLEMENT : "seller payouts"
+    COMMISSION_RECORD {
+        bigint id PK
+        bigint order_id FK
+        bigint order_item_id FK
+        bigint seller_id FK
+        bigint settlement_id FK
+        decimal gross_amount
+        decimal commission_rate
+        decimal commission_amount
+        decimal seller_earning
+        string status
+    }
+    SETTLEMENT {
+        bigint id PK
+        bigint seller_id FK
+        string reference UK
+        string status
+        string currency
+        decimal gross_amount
+        decimal commission_amount
+        decimal seller_earning
+        datetime paid_at
+    }
+```
+
+Key rules:
+
+- `commission_rate` is a percent on `seller_profile`; default 10.00.
+- Commission is `gross_amount * rate / 100` (rounded half-up to 2 decimals);
+  `seller_earning = gross - commission`. It is never accepted from client input.
+- Existing paid/refunded order lines are backfilled by the phase 13 data migration so
+  historical orders appear in seller/admin commission views.
+- A refund marks only pending, unsettled records `refunded`; settled history is immutable.
+- Settlements are created from pending, unsettled records for one seller/currency and
+  become `paid` with an audit timestamp/note, which marks their records `settled`.

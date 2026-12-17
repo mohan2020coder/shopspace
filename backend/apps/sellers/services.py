@@ -170,11 +170,15 @@ def set_status(profile: SellerProfile, status: str) -> SellerProfile:
 
 @transaction.atomic
 def admin_update(profile: SellerProfile, data: dict) -> SellerProfile:
-    """Update store fields and optionally the approval status."""
+    """Update store fields and optionally the approval status/commission."""
     data = dict(data)
     status = data.pop("status", None)
+    commission_rate = data.pop("commission_rate", None)
     if data:
         update_store(profile, data)
+    if commission_rate is not None:
+        profile.commission_rate = commission_rate
+        profile.save(update_fields=["commission_rate", "updated_at"])
     if status is not None:
         set_status(profile, status)
     return profile

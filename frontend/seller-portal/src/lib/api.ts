@@ -124,6 +124,10 @@ export async function apiRequest<T>(
   return data as T;
 }
 
+function unwrapList<T>(data: T[] | Paginated<T>): T[] {
+  return Array.isArray(data) ? data : data.results;
+}
+
 export const authApi = {
   async login(input: LoginInput): Promise<AuthSuccess> {
     const data = await apiRequest<AuthSuccess>(
@@ -273,5 +277,17 @@ export const returnsApi = {
   },
   async setStatus(id: number, payload: { status: string; admin_note?: string }): Promise<import("./types").ReturnRequest> {
     return apiRequest<import("./types").ReturnRequest>(`/api/seller/returns/${id}/status/`, { method: "POST", body: payload });
+  },
+};
+
+export const commissionsApi = {
+  async list(): Promise<import("./types").CommissionRecord[]> {
+    const data = await apiRequest<import("./types").CommissionRecord[] | Paginated<import("./types").CommissionRecord>>("/api/seller/commissions/?page_size=100");
+    return unwrapList(data);
+  },
+  summary: () => apiRequest<import("./types").CommissionSummary>("/api/seller/commissions/summary/"),
+  async settlements(): Promise<import("./types").Settlement[]> {
+    const data = await apiRequest<import("./types").Settlement[] | Paginated<import("./types").Settlement>>("/api/seller/settlements/?page_size=100");
+    return unwrapList(data);
   },
 };

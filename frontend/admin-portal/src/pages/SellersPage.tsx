@@ -59,12 +59,30 @@ export default function SellersPage() {
     }
   }
 
+  const [editingSlug, setEditingSlug] = useState<string | null>(null);
+  const [commissionDraft, setCommissionDraft] = useState('');
+  function startEditCommission(seller: SellerProfile) { setEditingSlug(seller.slug); setCommissionDraft(seller.commission_rate ?? '10.00'); setError(null); setNotice(null); }
+  async function saveCommission(seller: SellerProfile) {
+    const trimmed = commissionDraft.trim();
+    const num = Number(trimmed);
+    if (!trimmed || Number.isNaN(num) || num < 0 || num > 100) { setError('Commission rate must be a number between 0 and 100.'); return; }
+    setPendingSlug(seller.slug); setError(null); setNotice(null);
+    try {
+      const updated = await sellersApi.update(seller.slug, { commission_rate: num.toFixed(2) });
+      setNotice(`${updated.store_name} commission rate set to ${updated.commission_rate}%. New paid orders will use this rate.`);
+      setEditingSlug(null);
+      await queryClient.invalidateQueries({ queryKey: ["admin-sellers"] });
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally { setPendingSlug(null); }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Marketplace"
         title="Sellers"
-        description="Review applications and manage store access. Approving a seller enables them to publish products."
+        description="Review applications, set seller commission %, and manage store access. Commission precedence: product > category > seller > default (10%)."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -115,6 +133,7 @@ export default function SellersPage() {
                     <th className="px-5 py-3 font-semibold">Store</th>
                     <th className="px-5 py-3 font-semibold">Owner</th>
                     <th className="px-5 py-3 font-semibold">Products</th>
+                    <th className="px-5 py-3 font-semibold">Commission</th>
                     <th className="px-5 py-3 font-semibold">Status</th>
                     <th className="px-5 py-3 font-semibold">Approved</th>
                     <th className="px-5 py-3 text-right font-semibold">Actions</th>
@@ -145,21 +164,31 @@ export default function SellersPage() {
                           </p>
                         </td>
                         <td className="px-5 py-3.5 text-slate-700">{seller.products_count}</td>
+                        <td className="px-5 py-3.5 text-slate-700">{seller.commission_rate ?? '10.00'}%</td>
                         <td className="px-5 py-3.5">
                           <StatusBadge tone={sellerStatusTone[seller.status]}>{seller.status}</StatusBadge>
                         </td>
                         <td className="px-5 py-3.5 text-xs text-slate-500">
                           {seller.approved_at ? new Date(seller.approved_at).toLocaleDateString() : "—"}
                         </td>
-                        <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                                                <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                          {editingSlug === seller.slug ? (
+                            <span className="inline-flex items-center gap-2 mr-2">
+                              <input type="number" min="0" max="100" step="0.01" value={commissionDraft} onChange={(e) => setCommissionDraft(e.target.value)} className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+                              <button type="button" disabled={busy} onClick={() => void saveCommission(seller)} className={smallButton}>{busy ? "Saving..." : "Save"}</button>
+                              <button type="button" disabled={busy} onClick={() => setEditingSlug(null)} className={smallButton}>Cancel</button>
+                            </span>
+                          ) : (
+                            <button type="button" onClick={() => startEditCommission(seller)} className={smallButton + " mr-2"}>Commission</button>
+                          )}
                           {seller.status !== "approved" && (
                             <button type="button" disabled={busy} onClick={() => changeStatus(seller, "approved")} className={smallButton + " border-emerald-200 text-emerald-700 hover:bg-emerald-50"}>
-                              {busy ? "Saving…" : "Approve"}
+                              {busy ? "Saving..." : "Approve"}
                             </button>
                           )}
                           {seller.status === "approved" && (
                             <button type="button" disabled={busy} onClick={() => changeStatus(seller, "suspended")} className={smallDangerButton}>
-                              {busy ? "Saving…" : "Suspend"}
+                              {busy ? "Saving..." : "Suspend"}
                             </button>
                           )}
                           {seller.status === "pending" && (

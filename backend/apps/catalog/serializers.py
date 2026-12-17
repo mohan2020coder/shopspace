@@ -79,6 +79,7 @@ class ProductListSerializer(serializers.ModelSerializer):
             "currency",
             "status",
             "is_featured",
+            "commission_rate",
             "category",
             "brand",
             "seller_email",
@@ -87,6 +88,7 @@ class ProductListSerializer(serializers.ModelSerializer):
             "available_quantity",
             "rating_average",
             "rating_count",
+            "commission_rate",
             "created_at",
         )
         read_only_fields = fields
@@ -204,6 +206,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "currency",
             "status",
             "is_featured",
+            "commission_rate",
             "images",
         )
         validators = []
@@ -232,7 +235,8 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             attrs["seller"] = (
                 self.instance.seller if self.instance is not None else user
             )
-            # Featuring is curated by admins so the homepage stays fair/controlled.
+            # Featuring and commission are curated by admins.
+            attrs.pop("commission_rate", None)
             if self.instance is None:
                 attrs["is_featured"] = False
             else:

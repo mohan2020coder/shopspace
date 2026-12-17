@@ -509,3 +509,18 @@ Reviews are real customer feedback (no fabricated counts). One review per user p
 - GET /api/my/reviews/ - current user's reviews.
 
 Product list/detail responses now include ating_average and ating_count (approved reviews only).
+
+## Marketplace commissions and settlements
+
+Commission is calculated from immutable order line totals at payment time using the
+seller's SellerProfile.commission_rate (default 10%). Customer shipping is not
+commissionable in this phase. Refunding an order marks pending commission records
+efunded; settled records are not changed.
+
+- GET /api/seller/commissions/ - seller's commission records (list/detail).
+- GET /api/seller/commissions/summary/ - pending/settled/refunded counts and earnings.
+- GET /api/seller/settlements/ - seller's settlements.
+- GET /api/admin/commissions/ - all commission records.
+- GET /api/admin/settlements/ - all settlements.
+- POST /api/admin/settlements/ - body { \"seller_id\": 2 }: creates a pending settlement from all pending, unsettled records for that seller (single currency only).
+- POST /api/admin/settlements/{id}/pay/ - optional { \"note\": \"Paid by bank transfer\" }: marks settlement paid and its records settled.

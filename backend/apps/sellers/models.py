@@ -33,6 +33,8 @@ class SellerProfile(models.Model):
         default=Status.PENDING,
         db_index=True,
     )
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=10.00)
+
     approved_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

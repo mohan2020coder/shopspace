@@ -80,6 +80,7 @@ export interface AdminProduct {
   currency: string;
   status: ProductStatus;
   is_featured: boolean;
+  commission_rate: string | null;
   category: { id: number; name: string; slug: string };
   brand: { id: number; name: string; slug: string } | null;
   seller_email: string;
@@ -292,6 +293,7 @@ export interface SellerProfile {
   logo_url: string;
   support_email: string;
   phone: string;
+  commission_rate: string | null;
   status: SellerStatus;
   approved_at: string | null;
   products_count: number;
@@ -321,3 +323,85 @@ export interface ReturnRequest {
   created_at: string;
   updated_at: string;
 }
+
+export type CommissionRecord = {
+  id: number;
+  order: number;
+  order_number: string;
+  order_item: number;
+  product_name: string;
+  seller: number;
+  seller_name: string;
+  currency: string;
+  gross_amount: string;
+  commission_rate: string;
+  commission_amount: string;
+  seller_earning: string;
+  status: 'pending' | 'settled' | 'refunded';
+  settlement: number | null;
+  settlement_reference: string;
+  created_at: string;
+};
+
+export type Settlement = {
+  id: number;
+  reference: string;
+  seller: number;
+  seller_name: string;
+  status: 'pending' | 'paid' | 'cancelled';
+  currency: string;
+  gross_amount: string;
+  commission_amount: string;
+  seller_earning: string;
+  note: string;
+  created_at: string;
+  paid_at: string | null;
+};
+
+export type CommissionCurrencyBucket = {
+  currency: string;
+  record_count: number;
+  gross_amount: string;
+  commission_amount: string;
+  seller_earning: string;
+};
+
+export type CommissionSummary = {
+  pending_count: number;
+  ready_count: number;
+  awaiting_count: number;
+  settled_count: number;
+  refunded_count: number;
+  pending_earning: string;
+  ready_earning: string;
+  awaiting_earning: string;
+  settled_earning: string;
+  total_earning: string;
+  pending_by_currency: CommissionCurrencyBucket[];
+  ready_by_currency: CommissionCurrencyBucket[];
+  awaiting_by_currency: CommissionCurrencyBucket[];
+  settled_by_currency: CommissionCurrencyBucket[];
+};
+
+export type SellerCommissionSummary = {
+  seller_id: number;
+  seller_name: string;
+  store_name: string;
+  ready_count: number;
+  awaiting_count: number;
+  settled_count: number;
+  refunded_count: number;
+  ready_by_currency: { currency: string; seller_earning: string }[];
+};
+
+export type AdminCommissionSummary = CommissionSummary & {
+  sellers: SellerCommissionSummary[];
+  settlements: {
+    pending_count: number;
+    paid_count: number;
+    cancelled_count: number;
+    pending_by_currency: CommissionCurrencyBucket[];
+    paid_by_currency: CommissionCurrencyBucket[];
+  };
+};
+

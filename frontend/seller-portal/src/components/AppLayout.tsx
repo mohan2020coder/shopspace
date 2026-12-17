@@ -76,6 +76,7 @@ const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Dashboard", icon: "dashboard", end: true },
   { to: "/orders", label: "Orders", icon: "orders" },
   { to: "/returns", label: "Returns", icon: "orders" },
+  { to: "/commissions", label: "Commissions", icon: "orders" },
   { to: "/store", label: "Store profile", icon: "store" },
   { to: "/products", label: "Products", icon: "products" },
   { to: "/inventory", label: "Inventory", icon: "inventory" },

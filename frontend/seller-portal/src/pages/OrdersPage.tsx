@@ -82,6 +82,27 @@ export default function OrdersPage() {
           .join(" · ")
       : formatMoney(0, "INR");
 
+  async function saveShipment(order: SellerOrder) {
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await ordersApi.updateShipment(order.number, {
+        ...shipForm,
+        estimated_delivery_date: shipForm.estimated_delivery_date || null,
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["seller-orders"] }),
+        queryClient.invalidateQueries({ queryKey: ["seller-order", order.number] }),
+      ]);
+      setNotice(`Shipment details saved for ${order.number}.`);
+    } catch (err) {
+      setError(apiErrorMessage(err, "Could not save shipment details."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function applyStatus(order: SellerOrder) {
     if (!order.can_manage_status) return;
     const allowed = allowedOrderTransitions[order.status];

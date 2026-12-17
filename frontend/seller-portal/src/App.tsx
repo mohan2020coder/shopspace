@@ -7,6 +7,7 @@ import InventoryPage from "./pages/InventoryPage";
 import LoginPage from "./pages/LoginPage";
 import OrdersPage from "./pages/OrdersPage";
 import ReturnsPage from "./pages/ReturnsPage";
+import CommissionsPage from "./pages/CommissionsPage";
 import ProductsPage from "./pages/ProductsPage";
 import StorePage from "./pages/StorePage";
 import UnauthorizedPage from "./pages/UnauthorizedPage";
@@ -26,6 +27,7 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/returns" element={<ReturnsPage />} />
+        <Route path="/commissions" element={<CommissionsPage />} />
         <Route path="/store" element={<StorePage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/inventory" element={<InventoryPage />} />

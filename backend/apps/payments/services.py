@@ -35,6 +35,11 @@ def _mark_order_paid(order: Order, paid_at) -> None:
         order.status = Order.Status.CONFIRMED
         update_fields.append("status")
     order.save(update_fields=update_fields)
+    try:
+        from apps.commissions.services import ensure_commissions_for_paid_order
+        ensure_commissions_for_paid_order(order)
+    except Exception:
+        logger.exception("Failed to create commission records for order %s", order.pk)
 
 
 def _mark_order_failed(order: Order) -> None:

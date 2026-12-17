@@ -20,6 +20,7 @@ class CategorySerializer(serializers.ModelSerializer):
             "parent",
             "is_active",
             "ordering",
+            "commission_rate",
             "children_count",
             "created_at",
             "updated_at",
@@ -63,6 +64,7 @@ class CategoryWriteSerializer(serializers.ModelSerializer):
             "parent",
             "is_active",
             "ordering",
+            "commission_rate",
         )
 
     def create(self, validated_data):

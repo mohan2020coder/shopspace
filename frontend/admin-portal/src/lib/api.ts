@@ -130,6 +130,10 @@ export async function apiRequest<T>(
   return data as T;
 }
 
+function unwrapList<T>(data: T[] | Paginated<T>): T[] {
+  return Array.isArray(data) ? data : data.results;
+}
+
 export const authApi = {
   async login(input: LoginInput): Promise<AuthSuccess> {
     const data = await apiRequest<AuthSuccess>(
@@ -175,6 +179,9 @@ export const sellersApi = {
       body: { status },
     });
   },
+  async update(slug: string, body: Partial<Pick<SellerProfile, 'status' | 'commission_rate'>>): Promise<SellerProfile> {
+    return apiRequest<SellerProfile>(`/api/sellers/${slug}/manage/`, { method: 'PATCH', body });
+  },
 };
 
 export interface ProductListParams {
@@ -205,6 +212,9 @@ export const productsApi = {
       method: "PATCH",
       body: { is_featured: isFeatured },
     });
+  },
+  async update(slug: string, body: Partial<{ is_featured: boolean; commission_rate: string | null }>): Promise<AdminProduct> {
+    return apiRequest<AdminProduct>(`/api/products/${slug}/`, { method: 'PATCH', body });
   },
 };
 
@@ -364,5 +374,42 @@ export const returnsApi = {
   },
   async setStatus(id: number, payload: { status: string; admin_note?: string }): Promise<import("./types").ReturnRequest> {
     return apiRequest<import("./types").ReturnRequest>(`/api/admin/returns/${id}/status/`, { method: "POST", body: payload });
+  },
+};
+
+export const commissionsApi = {
+  async list(): Promise<import("./types").CommissionRecord[]> {
+    const data = await apiRequest<import("./types").CommissionRecord[] | Paginated<import("./types").CommissionRecord>>("/api/admin/commissions/?page_size=100");
+    return unwrapList(data);
+  },
+  summary: () => apiRequest<import("./types").AdminCommissionSummary>("/api/admin/commissions/summary/"),
+  async settlements(): Promise<import("./types").Settlement[]> {
+    const data = await apiRequest<import("./types").Settlement[] | Paginated<import("./types").Settlement>>("/api/admin/settlements/?page_size=100");
+    return unwrapList(data);
+  },
+  createSettlement: (seller_id: number) => apiRequest<import("./types").Settlement>("/api/admin/settlements/", { method: "POST", body: { seller_id } }),
+  paySettlement: (id: number, note = "") => apiRequest<import("./types").Settlement>(`/api/admin/settlements/${id}/pay/`, { method: "POST", body: { note } }),
+};
+
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  image_url: string;
+  parent: { name: string; slug: string } | null;
+  is_active: boolean;
+  ordering: number;
+  commission_rate: string | null;
+  children_count: number;
+}
+
+export const categoriesApi = {
+  async list(): Promise<Category[]> {
+    const data = await apiRequest<Category[] | Paginated<Category>>('/api/categories/?page_size=200');
+    return unwrapList(data);
+  },
+  async update(slug: string, body: Partial<{ commission_rate: string | null; is_active: boolean; name: string; description: string; ordering: number }>): Promise<Category> {
+    return apiRequest<Category>(`/api/categories/${slug}/`, { method: 'PATCH', body });
   },
 };

@@ -47,7 +47,7 @@ Rules:
 `notifications`, `reporting`.
 
 `common`, `accounts`, `categories`, `brands`, `catalog`, `sellers`, `inventory`,
-`promotions`, `cart`, `wishlist`, `orders` and `payments` exist so far.
+`promotions`, `cart`, `wishlist`, `orders`, `payments`, `shipping`, `returns`, `reviews` and `commissions` exist so far.
 
 - `accounts` (Phase 1): email login, roles, profiles, JWT and email/password flows.
 - `categories` / `brands` / `catalog` (Phase 2): taxonomy and product data.
@@ -60,6 +60,7 @@ Rules:
   cancellation/restock and customer/admin/seller order APIs.
 - `payments` (Phase 9): provider abstraction, server-priced payment attempts,
   signed/idempotent webhooks, order payment status and admin reporting.
+- `commissions` (Phase 13): seller commission records and settlement batches.
 
 Other apps are added in their own phases.
 

@@ -91,6 +91,23 @@ export default function ProductsPage() {
     ]);
   }
 
+  const [editingSlug, setEditingSlug] = useState<string | null>(null);
+  const [commissionDraft, setCommissionDraft] = useState('');
+  function startEditCommission(product: AdminProduct) { setEditingSlug(product.slug); setCommissionDraft(product.commission_rate ?? ''); setError(null); setNotice(null); }
+  async function saveCommission(product: AdminProduct, valueOverride?: string) {
+    const trimmed = (valueOverride ?? commissionDraft).trim();
+    if (trimmed !== '') { const num = Number(trimmed); if (Number.isNaN(num) || num < 0 || num > 100) { setError('Commission must be a number between 0 and 100.'); return; } }
+    setPendingSlug(product.slug); setError(null); setNotice(null);
+    try {
+      await productsApi.update(product.slug, { commission_rate: trimmed === '' ? null : Number(trimmed).toFixed(2) });
+      await refresh();
+      setNotice(trimmed === '' ? `${product.name} now uses category/seller commission.` : `${product.name} commission set to ${Number(trimmed).toFixed(2)}%.`);
+      setEditingSlug(null);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally { setPendingSlug(null); }
+  }
+
   async function toggleFeatured(product: AdminProduct) {
     setPendingSlug(product.slug);
     setError(null);
@@ -227,9 +244,10 @@ export default function ProductsPage() {
                       <th className="px-5 py-3 font-semibold">Product</th>
                       <th className="px-5 py-3 font-semibold">Seller</th>
                       <th className="px-5 py-3 text-right font-semibold">Price</th>
+                      <th className="px-5 py-3 font-semibold">Commission</th>
                       <th className="px-5 py-3 font-semibold">Status</th>
                       <th className="px-5 py-3 font-semibold">Storefront</th>
-                      <th className="px-5 py-3 text-right font-semibold">Featured</th>
+                      <th className="px-5 py-3 text-right font-semibold">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -264,6 +282,7 @@ export default function ProductsPage() {
                           <td className="px-5 py-3.5 text-right font-semibold text-slate-900">
                             {formatMoney(product.price, product.currency)}
                           </td>
+                          <td className="px-5 py-3.5 text-xs text-slate-700">{product.commission_rate ? `${product.commission_rate}%` : <span className="text-slate-400">Default</span>}</td>
                           <td className="px-5 py-3.5">
                             <StatusBadge tone={productStatusTone[product.status]}>
                               {product.status}
@@ -279,7 +298,18 @@ export default function ProductsPage() {
                               </p>
                             )}
                           </td>
-                          <td className="px-5 py-3.5 text-right">
+                          <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                            {editingSlug === product.slug ? (
+                              <span className="inline-flex items-center gap-2 mr-2">
+                                <input type="number" min="0" max="100" step="0.01" value={commissionDraft} onChange={(e) => setCommissionDraft(e.target.value)} placeholder="e.g. 5.00" className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+                                <span className="text-[11px] text-slate-400">blank = default</span>
+                                <button type="button" disabled={busy} onClick={() => void saveCommission(product)} className={smallButton}>{busy ? "Saving..." : "Save"}</button>
+                                <button type="button" disabled={busy} onClick={() => { setCommissionDraft(''); void saveCommission(product, ''); }} className={smallButton}>Use default</button>
+                                <button type="button" disabled={busy} onClick={() => setEditingSlug(null)} className={smallButton}>Cancel</button>
+                              </span>
+                            ) : (
+                              <button type="button" onClick={() => startEditCommission(product)} className={smallButton + " mr-2"}>Commission</button>
+                            )}
                             <button
                               type="button"
                               onClick={() => void toggleFeatured(product)}

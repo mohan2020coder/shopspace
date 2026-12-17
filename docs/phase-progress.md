@@ -15,7 +15,7 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 8 | Checkout and Order Management | ✅ |
 | 9 | Payment Gateway | Done |
 | 10 | Shipping and Delivery | done |
-| 11 | Returns and Refunds | in progress |
+| 11 | Returns and Refunds | done |
 | 12 | Reviews and Ratings | ⬜ |
 | 13 | Marketplace Commission and Settlements | ⬜ |
 | 14 | Admin Portal | ⬜ |
@@ -343,8 +343,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] Seller endpoints: list/detail/status for manageable orders (/api/seller/returns/)
 - [x] Refund transition marks paid payment refunded and order/payment refunded
 - [x] UI: customer return request on delivered paid order; admin/seller returns management pages
-- [ ] Apply migrations and run backend tests in project Docker env
-- [ ] End-to-end smoke test (request -> approve/receive -> refund)
+- [x] Apply migrations and run backend tests in project Docker env
+- [x] End-to-end smoke test (request -> approve/receive -> refund)
 
 ## Phase 12 checklist (started)
 
@@ -355,3 +355,14 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] Storefront: product detail reviews list + submit form; ratings shown from real data
 - [ ] Admin moderation UI / review reporting
 - [ ] End-to-end smoke test (create review, verify summary on product list/detail)
+
+## Phase 13 checklist (started)
+
+- [x] `commissions` app: `CommissionRecord` + `Settlement` with statuses and constraints
+- [x] Seller `commission_rate` (default 10%) on `SellerProfile` with migration
+- [x] Commission records created from paid order lines (immutable line totals); refunds mark pending records refunded
+- [x] Existing paid/refunded order lines backfilled with commission records via data migration
+- [x] Admin/seller APIs: commission lists, seller summary, settlements; admin creates/pays settlements
+- [x] UI: seller commissions/settlements pages; admin commissions/settlements with pay action
+- [x] Migrations applied; `manage.py check` clean; targeted pytest suite passes
+- [ ] End-to-end smoke test (payment -> commission -> settlement -> paid) and full regression suite
