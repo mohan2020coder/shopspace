@@ -79,7 +79,6 @@ class ProductListSerializer(serializers.ModelSerializer):
             "currency",
             "status",
             "is_featured",
-            "commission_rate",
             "category",
             "brand",
             "seller_email",

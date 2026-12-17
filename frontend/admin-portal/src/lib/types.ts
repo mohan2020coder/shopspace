@@ -163,13 +163,39 @@ export interface CategoryOption {
   id: number;
   name: string;
   slug: string;
+  description?: string;
+  image_url?: string;
+  parent?: string | { id:number; name:string; slug:string } | null;
+  is_active?: boolean;
+  ordering?: number;
+  commission_rate?: string | null;
+  children_count?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CategoryInput {
+  name: string;
+  slug?: string;
+  description?: string;
+  image_url?: string;
+  parent_slug?: string | null;
+  is_active?: boolean;
+  ordering?: number;
+  commission_rate?: string | null;
 }
 
 export interface BrandOption {
   id: number;
   name: string;
   slug: string;
+  description?: string;
+  logo_url?: string;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
+export interface BrandInput { name: string; slug?: string; description?: string; logo_url?: string; is_active?: boolean; }
 
 export interface Paginated<T> {
   count: number;

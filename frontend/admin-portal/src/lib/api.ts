@@ -193,6 +193,9 @@ export interface ProductListParams {
 }
 
 export const productsApi = {
+  async get(slug: string): Promise<any> {
+    return apiRequest<any>(`/api/products/${slug}/`);
+  },
   async list(params: ProductListParams = {}): Promise<Paginated<AdminProduct>> {
     const search = new URLSearchParams();
     if (params.q?.trim()) search.set("q", params.q.trim());
@@ -213,8 +216,11 @@ export const productsApi = {
       body: { is_featured: isFeatured },
     });
   },
-  async update(slug: string, body: Partial<{ is_featured: boolean; commission_rate: string | null }>): Promise<AdminProduct> {
+  async update(slug: string, body: Record<string, unknown>): Promise<AdminProduct> {
     return apiRequest<AdminProduct>(`/api/products/${slug}/`, { method: 'PATCH', body });
+  },
+  async remove(slug: string): Promise<void> {
+    await apiRequest<void>(`/api/products/${slug}/`, { method: 'DELETE' });
   },
 };
 
@@ -245,6 +251,32 @@ export const catalogOptionsApi = {
   },
   async products(): Promise<Paginated<AdminProduct>> {
     return productsApi.list({ page_size: 100 });
+  },
+};
+
+export const brandsApi = {
+  async list(): Promise<import('./types').BrandOption[]> { return unwrapList(await apiRequest<import('./types').BrandOption[] | Paginated<import('./types').BrandOption>>('/api/brands/')); },
+  async create(body: import('./types').BrandInput): Promise<import('./types').BrandOption> { return apiRequest('/api/brands/', { method: 'POST', body }); },
+  async update(slug: string, body: Partial<import('./types').BrandInput>): Promise<import('./types').BrandOption> { return apiRequest(`/api/brands/${slug}/`, { method: 'PATCH', body }); },
+  async remove(slug: string): Promise<void> { await apiRequest<void>(`/api/brands/${slug}/`, { method: 'DELETE' }); },
+};
+
+export const categoriesApi = {
+  async list(): Promise<CategoryOption[]> {
+    return unwrapList(await apiRequest<CategoryOption[] | Paginated<CategoryOption>>('/api/categories/'));
+  },
+  async create(body: import('./types').CategoryInput): Promise<CategoryOption> {
+    const { parent_slug, ...rest } = body as any;
+    return apiRequest<CategoryOption>('/api/categories/', { method: 'POST', body: { ...rest, parent: parent_slug ?? null } });
+  },
+  async update(slug: string, body: Partial<import('./types').CategoryInput>): Promise<CategoryOption> {
+    const { parent_slug, ...rest } = body as any;
+    const payload: any = { ...rest };
+    if (parent_slug !== undefined) payload.parent = parent_slug;
+    return apiRequest<CategoryOption>(`/api/categories/${slug}/`, { method: 'PATCH', body: payload });
+  },
+  async remove(slug: string): Promise<void> {
+    await apiRequest<void>(`/api/categories/${slug}/`, { method: 'DELETE' });
   },
 };
 
@@ -391,25 +423,3 @@ export const commissionsApi = {
   paySettlement: (id: number, note = "") => apiRequest<import("./types").Settlement>(`/api/admin/settlements/${id}/pay/`, { method: "POST", body: { note } }),
 };
 
-export interface Category {
-  id: number;
-  name: string;
-  slug: string;
-  description: string;
-  image_url: string;
-  parent: { name: string; slug: string } | null;
-  is_active: boolean;
-  ordering: number;
-  commission_rate: string | null;
-  children_count: number;
-}
-
-export const categoriesApi = {
-  async list(): Promise<Category[]> {
-    const data = await apiRequest<Category[] | Paginated<Category>>('/api/categories/?page_size=200');
-    return unwrapList(data);
-  },
-  async update(slug: string, body: Partial<{ commission_rate: string | null; is_active: boolean; name: string; description: string; ordering: number }>): Promise<Category> {
-    return apiRequest<Category>(`/api/categories/${slug}/`, { method: 'PATCH', body });
-  },
-};

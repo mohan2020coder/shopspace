@@ -117,7 +117,7 @@ export function ProductForm({
           <p className="mt-0.5 text-xs text-slate-500">
             {initial
               ? `Editing ${initial.name}`
-              : "Add a listing to your storefront catalog."}
+              : "Add a listing to your storefront catalog."} Commission is set by admin (product/category/seller/default precedence).
           </p>
         </div>
         <button

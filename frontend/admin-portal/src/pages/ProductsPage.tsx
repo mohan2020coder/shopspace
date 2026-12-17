@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import {
   EmptyState,
@@ -11,13 +11,14 @@ import {
   StatusBadge,
   formatMoney,
   inputClass,
+  primaryButton,
   productStatusTone,
   secondaryButton,
   smallButton,
   stockLabel,
   stockTone,
 } from "../components/ui";
-import { apiErrorMessage, productsApi } from "../lib/api";
+import { apiErrorMessage, catalogOptionsApi, productsApi } from "../lib/api";
 import type { AdminProduct, ProductStatus } from "../lib/types";
 
 type FeaturedFilter = "all" | "featured" | "standard";
@@ -93,7 +94,45 @@ export default function ProductsPage() {
 
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [commissionDraft, setCommissionDraft] = useState('');
+  const [editProduct, setEditProduct] = useState<AdminProduct | null>(null);
+  const [pForm, setPForm] = useState({ name:'', sku:'', category:'', brand:'', price:'', compare_at_price:'', currency:'INR', status:'draft' as ProductStatus, is_featured:false, commission_rate:'', short_description:'', description:'' });
+  const categoriesQ = useQuery({ queryKey: ['admin-categories-options'], queryFn: catalogOptionsApi.categories });
+  const brandsQ = useQuery({ queryKey: ['admin-brands-options'], queryFn: catalogOptionsApi.brands });
   function startEditCommission(product: AdminProduct) { setEditingSlug(product.slug); setCommissionDraft(product.commission_rate ?? ''); setError(null); setNotice(null); }
+  async function openEdit(product: AdminProduct) {
+    setError(null); setNotice(null); setPendingSlug(product.slug);
+    try {
+      const d: any = await productsApi.get(product.slug);
+      setEditProduct(product);
+      setPForm({ name:d.name ?? product.name, sku:d.sku ?? product.sku, category:d.category?.slug ?? product.category?.slug ?? '', brand:d.brand?.slug ?? '', price:d.price ?? product.price, compare_at_price:d.compare_at_price ?? '', currency:d.currency || 'INR', status:d.status ?? product.status, is_featured:!!d.is_featured, commission_rate:d.commission_rate ?? '', short_description:d.short_description ?? '', description:d.description ?? '' });
+    } catch (err) { setError(apiErrorMessage(err)); }
+    finally { setPendingSlug(null); }
+  }
+  async function saveProduct(e: FormEvent) {
+    e.preventDefault();
+    if (!editProduct) return;
+    const rate = pForm.commission_rate.trim();
+    if (rate !== '') { const n=Number(rate); if(Number.isNaN(n)||n<0||n>100){ setError('Commission must be 0-100.'); return; } }
+    setPendingSlug(editProduct.slug); setError(null); setNotice(null);
+    try {
+      await productsApi.update(editProduct.slug, {
+        name: pForm.name.trim(), sku: pForm.sku.trim(), category: pForm.category, brand: pForm.brand || null,
+        price: pForm.price.trim(), compare_at_price: pForm.compare_at_price.trim() || null, currency: pForm.currency.trim().toUpperCase() || 'INR',
+        status: pForm.status, is_featured: pForm.is_featured, commission_rate: rate === '' ? null : Number(rate).toFixed(2),
+        short_description: pForm.short_description, description: pForm.description,
+      } as any);
+      await refresh();
+      setNotice(`${pForm.name} updated.`);
+      setEditProduct(null);
+    } catch (err) { setError(apiErrorMessage(err)); } finally { setPendingSlug(null); }
+  }
+
+  async function deleteProduct(product: AdminProduct) {
+    if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
+    setPendingSlug(product.slug); setError(null); setNotice(null);
+    try { await productsApi.remove(product.slug); await refresh(); setNotice(`${product.name} deleted.`); if (editProduct?.slug===product.slug) setEditProduct(null); }
+    catch (err) { setError(apiErrorMessage(err)); } finally { setPendingSlug(null); }
+  }
   async function saveCommission(product: AdminProduct, valueOverride?: string) {
     const trimmed = (valueOverride ?? commissionDraft).trim();
     if (trimmed !== '') { const num = Number(trimmed); if (Number.isNaN(num) || num < 0 || num > 100) { setError('Commission must be a number between 0 and 100.'); return; } }
@@ -169,8 +208,28 @@ export default function ProductsPage() {
 
       {notice && (
         <Notice tone="success" title={notice} onDismiss={() => setNotice(null)}>
-          Storefront merchandising has been updated.
+          Saved.
         </Notice>
+      )}
+
+      {editProduct && (
+        <form onSubmit={saveProduct} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between gap-3"><div><div className="text-sm font-semibold text-slate-900">Edit product (admin)</div><div className="text-xs text-slate-500">Admins can update catalog fields, featuring, and commission override. Commission precedence: product &gt; category &gt; seller &gt; default 10%.</div></div><button type="button" onClick={()=>setEditProduct(null)} className={smallButton}>Close</button></div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Name</span><input required value={pForm.name} onChange={e=>setPForm({...pForm,name:e.target.value})} className={inputClass} /></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">SKU</span><input required value={pForm.sku} onChange={e=>setPForm({...pForm,sku:e.target.value})} className={inputClass} /></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Category</span><select value={pForm.category} onChange={e=>setPForm({...pForm,category:e.target.value})} className={inputClass}><option value="">Select category</option>{(categoriesQ.data??[]).map(c=><option key={c.slug} value={c.slug}>{c.name}{c.parent?` (${c.parent.name})`:''}</option>)}</select></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Brand</span><select value={pForm.brand} onChange={e=>setPForm({...pForm,brand:e.target.value})} className={inputClass}><option value="">No brand</option>{(brandsQ.data??[]).map(b=><option key={b.slug} value={b.slug}>{b.name}</option>)}</select></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Price</span><input type="number" min="0" step="0.01" required value={pForm.price} onChange={e=>setPForm({...pForm,price:e.target.value})} className={inputClass} /></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Compare-at price</span><input type="number" min="0" step="0.01" value={pForm.compare_at_price} onChange={e=>setPForm({...pForm,compare_at_price:e.target.value})} className={inputClass} /></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Status</span><select value={pForm.status} onChange={e=>setPForm({...pForm,status:e.target.value as ProductStatus})} className={inputClass}><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
+            <label className="block"><span className="mb-1 block text-xs font-semibold text-slate-700">Commission % (blank = category/seller/default)</span><input type="number" min="0" max="100" step="0.01" value={pForm.commission_rate} onChange={e=>setPForm({...pForm,commission_rate:e.target.value})} className={inputClass} placeholder="e.g. 5.00" /></label>
+            <label className="block flex items-center gap-2 pt-6"><input type="checkbox" checked={pForm.is_featured} onChange={e=>setPForm({...pForm,is_featured:e.target.checked})} /><span className="text-sm text-slate-700">Featured on storefront</span></label>
+            <label className="block sm:col-span-2 lg:col-span-3"><span className="mb-1 block text-xs font-semibold text-slate-700">Short description</span><input value={pForm.short_description} onChange={e=>setPForm({...pForm,short_description:e.target.value})} className={inputClass} /></label>
+            <label className="block sm:col-span-2 lg:col-span-3"><span className="mb-1 block text-xs font-semibold text-slate-700">Description</span><textarea value={pForm.description} onChange={e=>setPForm({...pForm,description:e.target.value})} className={inputClass} rows={3} /></label>
+          </div>
+          <div className="flex gap-2"><button type="submit" disabled={pendingSlug===editProduct.slug} className={primaryButton}>{pendingSlug===editProduct.slug?"Saving...":"Save product"}</button><button type="button" onClick={()=>setEditProduct(null)} className={smallButton}>Cancel</button></div>
+        </form>
       )}
       {error && (
         <Notice tone="error" title="Could not update catalog" onDismiss={() => setError(null)}>
@@ -299,6 +358,7 @@ export default function ProductsPage() {
                             )}
                           </td>
                           <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button type="button" disabled={busy} onClick={() => void openEdit(product)} className={smallButton + " mr-2"}>{busy && !editingSlug ? "..." : "Edit"}</button>
                             {editingSlug === product.slug ? (
                               <span className="inline-flex items-center gap-2 mr-2">
                                 <input type="number" min="0" max="100" step="0.01" value={commissionDraft} onChange={(e) => setCommissionDraft(e.target.value)} placeholder="e.g. 5.00" className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
@@ -310,6 +370,7 @@ export default function ProductsPage() {
                             ) : (
                               <button type="button" onClick={() => startEditCommission(product)} className={smallButton + " mr-2"}>Commission</button>
                             )}
+                            <button type="button" disabled={busy} onClick={() => void deleteProduct(product)} className={"inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60 mr-2"}>Delete</button>
                             <button
                               type="button"
                               onClick={() => void toggleFeatured(product)}

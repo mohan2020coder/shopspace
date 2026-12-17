@@ -42,6 +42,7 @@ export interface SellerProfile {
   status: SellerStatus;
   approved_at: string | null;
   products_count: number;
+  commission_rate?: string | null;
   user: {
     id: number;
     email: string;
