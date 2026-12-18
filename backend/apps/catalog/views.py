@@ -5,6 +5,7 @@ they own, and only after their store has been approved.
 """
 from django.db.models import Q
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -27,7 +28,7 @@ class ProductViewSet(viewsets.ModelViewSet):
     pagination_class = DefaultPagination
 
     def get_permissions(self):
-        if self.action in ("list", "retrieve"):
+        if self.action in ("list", "retrieve", "suggestions"):
             return [AllowAny()]
         return [IsAdminOrApprovedSeller()]
 
@@ -114,3 +115,39 @@ class ProductViewSet(viewsets.ModelViewSet):
         self._enforce_ownership(instance)
         services.delete_product(instance)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=False, methods=["get"], url_path="suggestions", permission_classes=[AllowAny])
+    def suggestions(self, request):
+        q = (request.query_params.get("q") or "").strip()
+        limit = request.query_params.get("limit") or "8"
+        try:
+            limit_n = max(1, min(int(limit), 10))
+        except ValueError:
+            limit_n = 8
+        if len(q) < 2:
+            return Response({"query": q, "products": [], "categories": [], "brands": []})
+
+        base = selectors.filter_products(selectors.product_queryset(), request.query_params)
+        # filter_products may return relevance-ordered queryset when q present
+        products = list(base[:limit_n])
+        from apps.promotions.pricing import active_promotions, product_pricing
+        promos = active_promotions()
+        product_payload = []
+        for p in products:
+            pricing = product_pricing(p, promos)
+            images = list(p.images.all())
+            product_payload.append({
+                "name": p.name,
+                "slug": p.slug,
+                "price": str(pricing["effective_price"]),
+                "currency": p.currency,
+                "image": (images[0].image_url if images else None),
+                "category": p.category.name,
+                "brand": p.brand.name if p.brand else None,
+            })
+
+        from apps.categories.models import Category
+        from apps.brands.models import Brand
+        categories = list(Category.objects.filter(is_active=True, name__icontains=q).order_by("name").values("name","slug")[:5])
+        brands = list(Brand.objects.filter(is_active=True, name__icontains=q).order_by("name").values("name","slug")[:5])
+        return Response({"query": q, "products": product_payload, "categories": categories, "brands": brands})

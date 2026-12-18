@@ -119,6 +119,27 @@ export default function CartPage() {
     }
   }
 
+  const lines = cart?.items ?? [];
+  const total = cart?.totals?.[0];
+
+  useEffect(() => {
+    let active = true;
+    async function loadShipping() {
+      if (!total) { setShippingOptions([]); return; }
+      setShippingLoading(true);
+      try {
+        const quote = await shippingApi.quote({ currency: total.currency, subtotal: (Number(total.subtotal) - Number(total.discount)).toFixed(2) });
+        if (active) setShippingOptions(quote.methods ?? []);
+      } catch {
+        if (active) setShippingOptions([]);
+      } finally {
+        if (active) setShippingLoading(false);
+      }
+    }
+    void loadShipping();
+    return () => { active = false; };
+  }, [total?.currency, total?.subtotal, total?.discount, cart?.shipping_method?.code]);
+
   if (authLoading) {
     return (
       <main className="mx-auto max-w-6xl px-6 py-12">
@@ -184,27 +205,6 @@ export default function CartPage() {
       </main>
     );
   }
-
-  const lines = cart?.items ?? [];
-  const total = cart?.totals?.[0];
-
-  useEffect(() => {
-    let active = true;
-    async function loadShipping() {
-      if (!total) { setShippingOptions([]); return; }
-      setShippingLoading(true);
-      try {
-        const quote = await shippingApi.quote({ currency: total.currency, subtotal: (Number(total.subtotal) - Number(total.discount)).toFixed(2) });
-        if (active) setShippingOptions(quote.methods ?? []);
-      } catch {
-        if (active) setShippingOptions([]);
-      } finally {
-        if (active) setShippingLoading(false);
-      }
-    }
-    void loadShipping();
-    return () => { active = false; };
-  }, [total?.currency, total?.subtotal, total?.discount, cart?.shipping_method?.code]);
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">

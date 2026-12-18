@@ -16,11 +16,11 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 9 | Payment Gateway | Done |
 | 10 | Shipping and Delivery | done |
 | 11 | Returns and Refunds | done |
-| 12 | Reviews and Ratings | ⬜ |
-| 13 | Marketplace Commission and Settlements | ⬜ |
-| 14 | Admin Portal | ⬜ |
-| 15 | Background Processing and Notifications | ⬜ |
-| 16 | Advanced Search | ⬜ |
+| 12 | Reviews and Ratings | done |
+| 13 | Marketplace Commission and Settlements | done |
+| 14 | Admin Portal | done |
+| 15 | Background Processing and Notifications | done |
+| 16 | Advanced Search | In progress |
 | 17 | Reporting and Analytics | ⬜ |
 | 18 | Testing and Security | ⬜ |
 | 19 | Production Deployment | ⬜ |
@@ -390,3 +390,16 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [ ] Reservation-expiry/scheduled cleanup jobs
 - [ ] Real SMTP/provider config and delivery templates
 - [ ] End-to-end smoke tests for async delivery
+
+
+## Phase 16 checklist (started)
+
+- [x] Ranked relevance search (exact/name-prefix/name/brand/category/description) with stable order
+- [x] `q` now also matches brand and category names
+- [x] Public `GET /api/products/suggestions/?q=...` autocomplete endpoint (products/categories/brands)
+- [x] Storefront header search autocomplete with product/category/brand suggestions (desktop + mobile)
+- [x] Product filters expose "Relevance (search)" ordering
+- [x] Product search tests (brand/category match + ranking + suggestions API)
+- [ ] Search analytics / popular queries
+- [ ] Dedicated search results page facets/count badges
+- [ ] Full-text index (PostgreSQL tsvector / Elasticsearch) for large catalogs

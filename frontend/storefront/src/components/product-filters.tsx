@@ -164,6 +164,7 @@ export function ProductFilters({
           onChange={(event) => update("ordering", event.target.value)}
           className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
         >
+          <option value="relevance">Relevance (search)</option>
           <option value="-created_at">Newest</option>
           <option value="price">Price: low to high</option>
           <option value="-price">Price: high to low</option>

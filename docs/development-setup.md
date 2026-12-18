@@ -83,6 +83,7 @@ and requires `PAYMENT_WEBHOOK_SECRET`; no live provider is configured yet.
   `/api/categories/tree/`, `/api/brands/`).
 - Writes require an admin JWT and use the same URLs; manage via the Django admin at
   http://localhost:8000/admin/ (`admin@shopsphere.test` is staff).
+- For Phase 16 search testing, run `docker compose exec backend python manage.py seed_search_data`. It is idempotent and adds 20 demo products across multiple categories/brands plus a `search-demo@shopsphere.test` approved seller.
 - A demo catalog is seeded in development: Electronics > Audio, brand Acme, and a
   featured headphone product. Reset with `docker compose down -v` (destroys data).
 

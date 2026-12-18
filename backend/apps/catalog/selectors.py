@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
-from django.db.models import Avg, Count, Q, QuerySet
+from django.db.models import Avg, Case, Count, IntegerField, Q, QuerySet, Value, When
 from django.db.models.functions import Coalesce
 
 from apps.categories.models import Category
@@ -87,6 +87,19 @@ def filter_products(
             | Q(short_description__icontains=search)
             | Q(description__icontains=search)
             | Q(sku__icontains=search)
+            | Q(brand__name__icontains=search)
+            | Q(category__name__icontains=search)
+        ).annotate(
+            search_rank=Case(
+                When(name__iexact=search, then=Value(0)),
+                When(sku__iexact=search, then=Value(0)),
+                When(name__istartswith=search, then=Value(1)),
+                When(name__icontains=search, then=Value(2)),
+                When(brand__name__icontains=search, then=Value(3)),
+                When(category__name__icontains=search, then=Value(4)),
+                default=Value(5),
+                output_field=IntegerField(),
+            )
         )
 
     min_price = _decimal(params.get("min_price"))
@@ -112,6 +125,11 @@ def filter_products(
             queryset = queryset.filter(status=status_value)
 
     ordering = params.get("ordering") or "-created_at"
+    # relevance is default when searching and user did not explicitly pick an ordering
+    if search and not params.get("ordering"):
+        return queryset.order_by("search_rank", "-is_featured", "-created_at", "-id")
+    if ordering == "relevance" and search:
+        return queryset.order_by("search_rank", "-is_featured", "-created_at", "-id")
     if ordering not in ORDERING_CHOICES:
         ordering = "-created_at"
     return queryset.order_by(ordering, "-id")

@@ -17,6 +17,105 @@ const navItems = [
   { href: "/orders", label: "Orders" },
 ];
 
+type SuggestionPayload = {
+  query: string;
+  products: { name: string; slug: string; price: string; currency: string; image: string | null; category: string; brand: string | null }[];
+  categories: { name: string; slug: string }[];
+  brands: { name: string; slug: string }[];
+};
+
+function HeaderSearch({ mobile = false }: { mobile?: boolean }) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<SuggestionPayload | null>(null);
+
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { setData(null); setOpen(false); return; }
+    const handle = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+        const res = await fetch(`${base}/api/products/suggestions/?q=${encodeURIComponent(term)}&limit=6`);
+        if (res.ok) {
+          const json = (await res.json()) as SuggestionPayload;
+          setData(json);
+          setOpen(true);
+        }
+      } catch {
+        // ignore suggestion errors
+      } finally {
+        setLoading(false);
+      }
+    }, 250);
+    return () => window.clearTimeout(handle);
+  }, [q]);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const term = q.trim();
+    setOpen(false);
+    router.push(term ? `/products?q=${encodeURIComponent(term)}` : "/products");
+  }
+
+  const hasResults = !!data && (data.products.length > 0 || data.categories.length > 0 || data.brands.length > 0);
+
+  return (
+    <div className={"relative " + (mobile ? "ml-auto min-w-[9rem] flex-1" : "w-full") }>
+      <form onSubmit={submit} className="relative w-full">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" />
+        </svg>
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onFocus={() => { if ((data?.products.length || data?.categories.length || data?.brands.length)) setOpen(true); }}
+          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          name="q"
+          type="search"
+          placeholder={mobile ? "Search" : "Search products"}
+          className={(mobile ? "w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 pl-9 text-sm outline-none focus:border-brand focus:bg-white" : "w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15")}
+        />
+      </form>
+      {open && q.trim().length >= 2 ? (
+        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+          {loading && !hasResults ? <p className="px-3 py-3 text-sm text-slate-500">Searching...</p> : null}
+          {!loading && !hasResults ? <p className="px-3 py-3 text-sm text-slate-500">No suggestions for ?{q.trim()}?.</p> : null}
+          {data?.products.length ? (
+            <div className="border-b border-slate-100 p-2">
+              <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Products</p>
+              {data.products.map((p) => (
+                <button key={p.slug} type="button" onMouseDown={(e)=>e.preventDefault()} onClick={() => { setOpen(false); router.push(`/products/${p.slug}`); }} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-slate-50">
+                  {p.image ? <img src={p.image} alt="" className="h-9 w-9 rounded-lg object-cover bg-slate-100" /> : <div className="h-9 w-9 rounded-lg bg-slate-100" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-900">{p.name}</p>
+                    <p className="truncate text-[11px] text-slate-500">{p.category}{p.brand ? ` ? ${p.brand}` : ""}</p>
+                  </div>
+                  <span className="text-xs font-semibold text-slate-700">{p.currency} {p.price}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {data?.categories.length || data?.brands.length ? (
+            <div className="p-2">
+              {data.categories.length ? <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Categories</p> : null}
+              {data.categories.map((c) => (
+                <button key={c.slug} type="button" onMouseDown={(e)=>e.preventDefault()} onClick={() => { setOpen(false); router.push(`/products?category=${encodeURIComponent(c.slug)}&q=${encodeURIComponent(q.trim())}`); }} className="block w-full rounded-lg px-2 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50">{c.name}</button>
+              ))}
+              {data.brands.length ? <p className="mt-1 px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Brands</p> : null}
+              {data.brands.map((b) => (
+                <button key={b.slug} type="button" onMouseDown={(e)=>e.preventDefault()} onClick={() => { setOpen(false); router.push(`/products?brand=${encodeURIComponent(b.slug)}&q=${encodeURIComponent(q.trim())}`); }} className="block w-full rounded-lg px-2 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50">{b.name}</button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function SiteHeader() {
   const { user, loading, logout } = useAuth();
   const { cart, wishlist } = useCommerce();
@@ -89,31 +188,9 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <form
-          action="/products"
-          method="get"
-          className="ml-auto hidden max-w-sm flex-1 items-center lg:flex"
-        >
-          <div className="relative w-full">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-            </svg>
-            <input
-              name="q"
-              type="search"
-              placeholder="Search products"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
-        </form>
+        <div className="ml-auto hidden max-w-sm flex-1 lg:flex">
+          <HeaderSearch />
+        </div>
 
         <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
           <Link
@@ -255,14 +332,7 @@ export function SiteHeader() {
               </Link>
             );
           })}
-          <form action="/products" method="get" className="ml-auto min-w-[9rem] flex-1">
-            <input
-              name="q"
-              type="search"
-              placeholder="Search"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm outline-none focus:border-brand focus:bg-white"
-            />
-          </form>
+          <HeaderSearch mobile />
         </nav>
       </div>
     </header>

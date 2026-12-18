@@ -539,6 +539,11 @@ refunded; settled records are not changed.
 - POST /api/admin/settlements/{id}/pay/ - optional { \"note\": \"Paid by bank transfer\" }: marks settlement paid and its records settled.
 
 
+## Advanced search (Phase 16)
+
+- `q` searches product name, SKU, short/long description, brand name and category name. Results are ranked by relevance by default when `q` is present (exact/prefix name matches first), then featured/newest; explicit `ordering=relevance` is also accepted.
+- `GET /api/products/suggestions/?q=<term>&limit=<1..10>` - public autocomplete: returns `{ query, products, categories, brands }`. Terms shorter than 2 characters return empty lists.
+
 ## Notifications (Phase 15)
 
 In-app notifications are created by signals for order placement/status changes,

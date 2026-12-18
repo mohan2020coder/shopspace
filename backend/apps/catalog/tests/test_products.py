@@ -489,3 +489,36 @@ def test_customer_cannot_delete_product(
     api.force_authenticate(customer)
 
     assert api.delete(reverse(DETAIL, args=["safe"])).status_code == 403
+
+
+@pytest.mark.django_db
+def test_product_search_matches_brand_and_category_and_ranks_name_first(
+    api, seller, make_category, make_brand, make_product
+):
+    audio = make_category(name="Audio", slug="audio")
+    other = make_category(name="Other", slug="other")
+    acme = make_brand(name="AcmeSound", slug="acmesound")
+    make_product(seller=seller, category=other, brand=acme, name="Plain speaker", slug="plain-speaker", sku="SPK-1")
+    make_product(seller=seller, category=audio, name="AcmeSound Buds", slug="acmesound-buds", sku="BUD-1")
+    make_product(seller=seller, category=other, name="Travel case", slug="travel-case", sku="CASE-1", description="Fits AcmeSound buds")
+
+    body = api.get(reverse(LIST), {"q": "AcmeSound"}).json()
+    slugs = [p["slug"] for p in body["results"]]
+    assert slugs[0] == "acmesound-buds"
+    assert "plain-speaker" in slugs
+    assert "travel-case" in slugs
+
+
+@pytest.mark.django_db
+def test_product_suggestions_endpoint(api, seller, make_category, make_brand, make_product):
+    audio = make_category(name="Audio", slug="audio")
+    acme = make_brand(name="Acme", slug="acme")
+    make_product(seller=seller, category=audio, brand=acme, name="Acme Headphones", slug="acme-headphones", sku="HP-1")
+
+    resp = api.get("/api/products/suggestions/?q=acm")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["query"] == "acm"
+    assert any(p["slug"] == "acme-headphones" for p in body["products"])
+    assert any(c["slug"] == "audio" for c in body["categories"]) or any(b["slug"] == "acme" for b in body["brands"])
+
