@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.core.cache import cache
 from django.http import HttpResponse
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -42,11 +44,24 @@ def _export_response(request, data: dict, scope: str) -> HttpResponse:
     return response
 
 
+def _cached_analytics(key: str, builder):
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    data = builder()
+    cache.set(key, data, timeout=getattr(settings, "CACHE_TTL_SECONDS", 300))
+    return data
+
+
 class AdminAnalyticsView(APIView):
     permission_classes = [IsAuthenticated, IsAdminRole]
 
     def get(self, request):
-        return Response(selectors.admin_analytics(days=_days(request)))
+        days = _days(request)
+        data = _cached_analytics(
+            f"analytics:admin:{days}", lambda: selectors.admin_analytics(days=days)
+        )
+        return Response(data)
 
 
 class AdminAnalyticsExportView(APIView):
@@ -59,7 +74,10 @@ class AdminAnalyticsExportView(APIView):
         return renderers[0], renderers[0].media_type
 
     def get(self, request):
-        data = selectors.admin_analytics(days=_days(request))
+        days = _days(request)
+        data = _cached_analytics(
+            f"analytics:admin:{days}", lambda: selectors.admin_analytics(days=days)
+        )
         return _export_response(request, data, "admin")
 
 
@@ -67,7 +85,12 @@ class SellerAnalyticsView(APIView):
     permission_classes = [IsAuthenticated, IsSeller]
 
     def get(self, request):
-        return Response(selectors.seller_analytics(request.user, days=_days(request)))
+        days = _days(request)
+        data = _cached_analytics(
+            f"analytics:seller:{request.user.id}:{days}",
+            lambda: selectors.seller_analytics(request.user, days=days),
+        )
+        return Response(data)
 
 
 class SellerAnalyticsExportView(APIView):
@@ -80,5 +103,9 @@ class SellerAnalyticsExportView(APIView):
         return renderers[0], renderers[0].media_type
 
     def get(self, request):
-        data = selectors.seller_analytics(request.user, days=_days(request))
+        days = _days(request)
+        data = _cached_analytics(
+            f"analytics:seller:{request.user.id}:{days}",
+            lambda: selectors.seller_analytics(request.user, days=days),
+        )
         return _export_response(request, data, "seller")

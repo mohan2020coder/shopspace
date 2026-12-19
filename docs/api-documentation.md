@@ -551,7 +551,9 @@ Responses include `range`, `summary`, a zero-filled daily `sales` series, `top_p
 and `order_statuses`/`payment_statuses`. All money values are currency-coded strings.
 
 - `GET /api/admin/analytics/` - admin only; adds `top_sellers`, marketplace revenue/commission, settlement, customer, product, seller, stock, return and review metrics.
+- `GET /api/admin/analytics/export/?days=30&format=csv` - admin only; downloads the same report as CSV, XLSX, or PDF (`format=csv|xlsx|pdf`).
 - `GET /api/seller/analytics/` - seller only; scoped to the authenticated seller's order items, products, inventory, reviews and commissions.
+- `GET /api/seller/analytics/export/?days=30&format=csv` - seller only; downloads the seller-scoped report as CSV, XLSX, or PDF.
 
 ## Notifications (Phase 15)
 

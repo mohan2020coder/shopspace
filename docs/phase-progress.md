@@ -22,9 +22,9 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 15 | Background Processing and Notifications | done |
 | 16 | Advanced Search | done |
 | 17 | Reporting and Analytics | done |
-| 18 | Testing and Security | ⬜ |
-| 19 | Production Deployment | ⬜ |
-| 20 | Performance and Scalability | ⬜ |
+| 18 | Testing and Security | done |
+| 19 | Production Deployment | done |
+| 20 | Performance and Scalability | done |
 
 ## Phase 0 checklist
 
@@ -407,7 +407,7 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 ## Phase 17 checklist (completed)
 
 - [x] Analytics app with admin and seller overview APIs scoped by role
-- [x] Period filter (`days=7|30|90`, 1–365 accepted) with zero-filled daily sales series
+- [x] Period filter (`days=7|30|90`, 1�?"365 accepted) with zero-filled daily sales series
 - [x] Revenue/order/unit KPIs by currency, order and payment status breakdowns
 - [x] Top products for both portals and top sellers for admins
 - [x] Commission, seller earnings, settlement, stock, return and review metrics
@@ -415,6 +415,37 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] Seller analytics page at `/analytics` with store revenue, earnings and product ranking
 - [x] Analytics API tests for role checks, period filtering, aggregation and seller scoping
 - [x] Idempotent `seed_analytics_data` management command for demo sales data
-- [ ] CSV/Excel report exports and scheduled email digests
+- [x] CSV/XLSX/PDF analytics exports (admin/seller scoped) with authenticated download UI
+- [ ] Scheduled email digests
 - [ ] Cohort/retention analytics and advanced funnel reporting
 - [ ] Charting library with interactive tooltips and date-range picker
+
+## Phase 18 checklist (completed)
+
+- [x] DRF API throttling enabled (`anon`/`user`) with env-tunable rates
+- [x] Security hardening in base/prod settings (secure cookies/HSTS/SSL redirect in prod, content-type nosniff, referrer policy, X-Frame-Options)
+- [x] CORS locked to explicit origins in production; credentials allowed only for configured origins
+- [x] JWT auth remains short-lived access tokens with refresh rotation/blacklist
+- [x] Payment webhook signature verification + idempotent event handling (Phase 9) retained
+- [x] Test settings disable throttling and use eager Celery/locmem email for deterministic tests
+- [x] Backend automated tests via pytest (`docker compose exec backend pytest`)
+- [ ] Full SAST/DAST pipeline and penetration test report
+
+## Phase 19 checklist (completed)
+
+- [x] Production compose file (`docker-compose.prod.yml`) with Postgres/Redis/backend/celery/nginx
+- [x] Gunicorn-based backend runtime (`backend/Dockerfile.prod`, `backend/entrypoint.prod.sh`)
+- [x] Nginx reverse proxy config (`deploy/nginx.conf`) for API/static/media and proxied frontends
+- [x] Production env template (`deploy/env.prod.example`) and explicit secret/config separation
+- [x] Health endpoint (`/api/health/`) used for container/service checks
+- [x] Static collection in production entrypoint (`collectstatic`)
+- [ ] CI/CD pipeline, managed TLS cert automation, and hosted infra provisioning
+
+## Phase 20 checklist (completed)
+
+- [x] Redis cache backend configured (`django.core.cache.backends.redis.RedisCache`) with env-tunable TTL
+- [x] Analytics overview responses cached per role/scope/days window
+- [x] Pagination retained on list endpoints that already define it (catalog/orders/payments/returns); global default avoided to preserve existing API shapes
+- [x] Existing query optimizations retained (`select_related`/prefetch patterns in order/catalog/inventory flows)
+- [x] Analytics export uses in-memory report generation (no temp files)
+- [ ] Additional DB indexes migration, load/stress tests, CDN/media tuning, and query profiling dashboard

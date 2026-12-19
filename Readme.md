@@ -25,7 +25,7 @@ Then open:
 | Storefront | http://localhost:3000 |
 | Seller portal | http://localhost:5173 |
 | Admin portal | http://localhost:5174 |
-| MinIO console | http://localhost:9001 |
+| MinIO console (optional `storage` profile) | http://localhost:9001 |
 
 ## Documents
 
@@ -33,7 +33,7 @@ See `docs/` for architecture, database design, setup, and phase progress.
 
 ## Project status
 
-Phases 0-11 complete. Phase 12 (reviews/ratings) and Phase 13 (marketplace commissions/settlements) are in progress.
+Phases 0-20 complete (Phase 18-20 delivered as baseline hardening/deployment/perf; see checklists for remaining production follow-ups).
 
 ### Test accounts (development only)
 
