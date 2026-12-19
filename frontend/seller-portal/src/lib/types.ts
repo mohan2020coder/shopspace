@@ -316,6 +316,87 @@ export type CommissionSummary = {
 
 
 
+export type AnalyticsRange = {
+  days: number;
+  start: string;
+  end: string;
+};
+
+export type MoneyBucket = {
+  currency: string;
+  amount: string;
+};
+
+export type ItemRevenueBucket = {
+  currency: string;
+  order_count: number;
+  line_count: number;
+  units: number;
+  revenue: string;
+  discount: string;
+};
+
+export type AnalyticsSalePoint = {
+  date: string;
+  currency: string;
+  orders: number;
+  units: number;
+  revenue: string;
+};
+
+export type AnalyticsRankedProduct = {
+  product_id: number | null;
+  slug: string;
+  name: string;
+  sku: string;
+  seller_name: string;
+  currency: string;
+  units: number;
+  revenue: string;
+  order_count: number;
+};
+
+export type AnalyticsStatusCount = {
+  status: string;
+  label: string;
+  count: number;
+};
+
+export type AnalyticsStock = {
+  in_stock: number;
+  low_stock: number;
+  out_of_stock: number;
+  backorder: number;
+  alerts: number;
+};
+
+export type SellerAnalyticsSummary = {
+  orders: number;
+  paid_orders: number;
+  cancelled_orders: number;
+  units_sold: number;
+  revenue_by_currency: ItemRevenueBucket[];
+  products: number;
+  active_products: number;
+  pending_products: number;
+  review_count: number;
+  average_rating: string | null;
+  commission_by_currency: MoneyBucket[];
+  seller_earnings_by_currency: MoneyBucket[];
+  settled_earning_by_currency: MoneyBucket[];
+  pending_earning_by_currency: MoneyBucket[];
+  stock: AnalyticsStock;
+};
+
+export type SellerAnalytics = {
+  range: AnalyticsRange;
+  summary: SellerAnalyticsSummary;
+  sales: AnalyticsSalePoint[];
+  top_products: AnalyticsRankedProduct[];
+  order_statuses: AnalyticsStatusCount[];
+  payment_statuses: AnalyticsStatusCount[];
+};
+
 export interface NotificationItem {
   id: number;
   type: string;

@@ -433,6 +433,118 @@ export type AdminCommissionSummary = CommissionSummary & {
 
 
 
+export type AnalyticsRange = {
+  days: number;
+  start: string;
+  end: string;
+};
+
+export type MoneyBucket = {
+  currency: string;
+  amount: string;
+};
+
+export type RevenueBucket = {
+  currency: string;
+  order_count: number;
+  subtotal: string;
+  discount_total: string;
+  shipping_total: string;
+  revenue: string;
+  average_order_value: string;
+};
+
+export type ItemRevenueBucket = {
+  currency: string;
+  order_count: number;
+  line_count: number;
+  units: number;
+  revenue: string;
+  discount: string;
+};
+
+export type AnalyticsSalePoint = {
+  date: string;
+  currency: string;
+  orders: number;
+  units: number;
+  revenue: string;
+};
+
+export type AnalyticsRankedProduct = {
+  product_id: number | null;
+  slug: string;
+  name: string;
+  sku: string;
+  seller_name: string;
+  currency: string;
+  units: number;
+  revenue: string;
+  order_count: number;
+};
+
+export type AnalyticsRankedSeller = {
+  seller_id: number | null;
+  email: string;
+  store_name: string;
+  currency: string;
+  units: number;
+  revenue: string;
+  order_count: number;
+  commission_amount: string;
+  seller_earning: string;
+};
+
+export type AnalyticsStatusCount = {
+  status: string;
+  label: string;
+  count: number;
+};
+
+export type AnalyticsStock = {
+  in_stock: number;
+  low_stock: number;
+  out_of_stock: number;
+  backorder: number;
+  alerts: number;
+};
+
+export type AdminAnalyticsSummary = {
+  orders: number;
+  paid_orders: number;
+  cancelled_orders: number;
+  refunded_orders: number;
+  customers: number;
+  new_customers: number;
+  units_sold: number;
+  revenue_by_currency: RevenueBucket[];
+  product_sales_by_currency: ItemRevenueBucket[];
+  products: number;
+  active_products: number;
+  pending_products: number;
+  sellers: number;
+  approved_sellers: number;
+  pending_sellers: number;
+  returns_requested: number;
+  returns_refunded: number;
+  review_count: number;
+  average_rating: string | null;
+  commission_by_currency: MoneyBucket[];
+  seller_earnings_by_currency: MoneyBucket[];
+  settlements_paid_by_currency: MoneyBucket[];
+  stock: AnalyticsStock;
+};
+
+export type AdminAnalytics = {
+  range: AnalyticsRange;
+  summary: AdminAnalyticsSummary;
+  sales: AnalyticsSalePoint[];
+  top_products: AnalyticsRankedProduct[];
+  top_sellers: AnalyticsRankedSeller[];
+  order_statuses: AnalyticsStatusCount[];
+  payment_statuses: AnalyticsStatusCount[];
+};
+
 export interface NotificationItem {
   id: number;
   type: string;

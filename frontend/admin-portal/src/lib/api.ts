@@ -1,5 +1,6 @@
 import { tokenStore } from "./token-store";
 import type {
+  AdminAnalytics,
   AdminOrder,
   AdminPayment,
   AdminProduct,
@@ -424,6 +425,45 @@ export const commissionsApi = {
 };
 
 
+
+async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  let response = await perform(path, {}, tokenStore.getAccess());
+  if (response.status === 401 && tokenStore.getRefresh()) {
+    const newAccess = await refreshAccessToken();
+    if (newAccess) response = await perform(path, {}, newAccess);
+  }
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") ?? "";
+    const data = contentType.includes("application/json")
+      ? await response.json()
+      : await response.text();
+    if (response.status === 401) tokenStore.clear();
+    throw new ApiError(response.status, data);
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = disposition.match(/filename="([^"]+)"/i);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = match?.[1] ?? fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export const analyticsApi = {
+  async get(days = 30): Promise<AdminAnalytics> {
+    return apiRequest<AdminAnalytics>(`/api/admin/analytics/?days=${days}`);
+  },
+  async exportReport(days = 30, format: "csv" | "xlsx" | "pdf" = "csv"): Promise<void> {
+    await downloadFile(
+      `/api/admin/analytics/export/?days=${days}&format=${format}`,
+      `shopsphere-admin-analytics-${days}d.${format}`,
+    );
+  },
+};
 
 export const notificationsApi = {
   async list(): Promise<{ unread_count: number; results: import("./types").NotificationItem[] }> {

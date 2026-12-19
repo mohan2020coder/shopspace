@@ -20,8 +20,8 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 | 13 | Marketplace Commission and Settlements | done |
 | 14 | Admin Portal | done |
 | 15 | Background Processing and Notifications | done |
-| 16 | Advanced Search | In progress |
-| 17 | Reporting and Analytics | ⬜ |
+| 16 | Advanced Search | done |
+| 17 | Reporting and Analytics | done |
 | 18 | Testing and Security | ⬜ |
 | 19 | Production Deployment | ⬜ |
 | 20 | Performance and Scalability | ⬜ |
@@ -386,13 +386,13 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [x] In-app notification endpoints: list, unread-count, read, read-all (`/api/notifications/*`)
 - [x] Signal-driven notifications: order placed/status, payment status, return request/status, product review
 - [x] Email delivery task (`send_notification_email_task`) via Celery; console email backend by default
-- [ ] Notification UI in storefront/seller/admin portals
+- [x] Notification UI in storefront/seller/admin portals
 - [ ] Reservation-expiry/scheduled cleanup jobs
 - [ ] Real SMTP/provider config and delivery templates
 - [ ] End-to-end smoke tests for async delivery
 
 
-## Phase 16 checklist (started)
+## Phase 16 checklist (completed)
 
 - [x] Ranked relevance search (exact/name-prefix/name/brand/category/description) with stable order
 - [x] `q` now also matches brand and category names
@@ -403,3 +403,18 @@ Status legend: ✅ done · 🟡 in progress · ⬜ pending
 - [ ] Search analytics / popular queries
 - [ ] Dedicated search results page facets/count badges
 - [ ] Full-text index (PostgreSQL tsvector / Elasticsearch) for large catalogs
+
+## Phase 17 checklist (completed)
+
+- [x] Analytics app with admin and seller overview APIs scoped by role
+- [x] Period filter (`days=7|30|90`, 1–365 accepted) with zero-filled daily sales series
+- [x] Revenue/order/unit KPIs by currency, order and payment status breakdowns
+- [x] Top products for both portals and top sellers for admins
+- [x] Commission, seller earnings, settlement, stock, return and review metrics
+- [x] Admin analytics page at `/analytics` with revenue trend chart and ranked tables
+- [x] Seller analytics page at `/analytics` with store revenue, earnings and product ranking
+- [x] Analytics API tests for role checks, period filtering, aggregation and seller scoping
+- [x] Idempotent `seed_analytics_data` management command for demo sales data
+- [ ] CSV/Excel report exports and scheduled email digests
+- [ ] Cohort/retention analytics and advanced funnel reporting
+- [ ] Charting library with interactive tooltips and date-range picker

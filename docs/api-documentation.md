@@ -544,6 +544,15 @@ refunded; settled records are not changed.
 - `q` searches product name, SKU, short/long description, brand name and category name. Results are ranked by relevance by default when `q` is present (exact/prefix name matches first), then featured/newest; explicit `ordering=relevance` is also accepted.
 - `GET /api/products/suggestions/?q=<term>&limit=<1..10>` - public autocomplete: returns `{ query, products, categories, brands }`. Terms shorter than 2 characters return empty lists.
 
+## Reporting and analytics (Phase 17)
+
+Analytics endpoints are role-scoped and accept `?days=<1..365>` (default `30`).
+Responses include `range`, `summary`, a zero-filled daily `sales` series, `top_products`,
+and `order_statuses`/`payment_statuses`. All money values are currency-coded strings.
+
+- `GET /api/admin/analytics/` - admin only; adds `top_sellers`, marketplace revenue/commission, settlement, customer, product, seller, stock, return and review metrics.
+- `GET /api/seller/analytics/` - seller only; scoped to the authenticated seller's order items, products, inventory, reviews and commissions.
+
 ## Notifications (Phase 15)
 
 In-app notifications are created by signals for order placement/status changes,
